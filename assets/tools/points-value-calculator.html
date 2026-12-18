@@ -41,8 +41,8 @@ tr.win td{font-size:11px;background:var(--bg);color:var(--mu);white-space:normal
 <div class="grid" id="sl"></div>
 <p class="sub" style="margin:10px 0 0">Untick a program to drop it as a transfer partner. Chase UR, Amex MR, Bilt and Wells Fargo are then valued by their best remaining partner (or the cash-out floor).</p>
 <div class="chips" id="chips"></div>
-<div class="ctl"><button id="advbtn" type="button" aria-expanded="true" aria-controls="adv">Hide extra settings ▴</button></div>
-<div id="adv">
+<div class="ctl"><button id="advbtn" type="button" aria-expanded="false" aria-controls="adv">Show extra settings ▾</button></div>
+<div id="adv" class="hide">
 <div class="ctl">
 <label><input type="checkbox" id="pool" checked> Freedom Unlimited points pool into Ultimate Rewards (via Sapphire Preferred)</label>
 <label><input type="checkbox" id="h4c" checked> Sapphire Preferred → Hyatt at 4:3 (since Oct 1, 2026)</label>
@@ -135,7 +135,7 @@ $('tbl').addEventListener('click',e=>{const i=e.target.dataset.x;if(i===undefine
 $('all').onclick=()=>{off.clear();render()};$('none').onclick=()=>{cards.forEach(c=>off.add(kk(c)));render()};
 $('reset').onclick=()=>{v={...D};Object.assign(CO,CO0);sel={a:'po',b:'st',c:'gs'};buildSl();render()};
 buildSl();render();
-(function(){const b=$('advbtn'),a=$('adv'),K='pvc-adv-hidden';function set(h){a.classList.toggle('hide',h);b.setAttribute('aria-expanded',!h);b.textContent=h?'Show extra settings ▾':'Hide extra settings ▴';try{localStorage.setItem(K,h?'1':'0')}catch(e){}}let h=false;try{h=localStorage.getItem(K)==='1'}catch(e){}set(h);b.onclick=()=>set(!a.classList.contains('hide'))})();
+(function(){const b=$('advbtn'),a=$('adv'),K='pvc-adv-shown';function set(h,save){a.classList.toggle('hide',h);b.setAttribute('aria-expanded',!h);b.textContent=h?'Show extra settings ▾':'Hide extra settings ▴';if(save)try{localStorage.setItem(K,h?'0':'1')}catch(e){}}let h=true;try{h=localStorage.getItem(K)!=='1'}catch(e){}set(h,false);b.onclick=()=>set(!a.classList.contains('hide'),true)})();
 </script></body></html>
 
 </body></html>
