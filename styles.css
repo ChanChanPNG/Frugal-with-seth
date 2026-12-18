@@ -3,3 +3,14 @@
 
 /* Legal & compliance pages and shared footer */
 .legal-footer{display:flex;flex-direction:column;gap:10px}.legal-footer h4{margin:0 0 6px;text-transform:uppercase;letter-spacing:.07em}.legal-footer a{display:block;width:fit-content;line-height:1.45;padding:3px 0}.legal-footer a:hover,.legal-footer a:focus-visible{text-decoration:underline;text-underline-offset:3px}.legal-footer a:focus-visible{outline:2px solid #e7a05a;outline-offset:4px}.legal-main{padding:85px 0 100px;background:#f7f0df;color:#102b49;min-height:55vh}.legal-main .container{max-width:900px}.legal-back{display:inline-block;margin-bottom:28px;color:#102b49;text-decoration:underline;text-underline-offset:4px}.legal-intro h1{font-size:clamp(2.5rem,5vw,4.2rem);line-height:1.12;margin:12px 0}.legal-intro .eyebrow{color:#b14d37;font-weight:700;letter-spacing:.12em}.legal-date{color:#526373}.legal-content{margin-top:36px}.policy-section{padding:21px 0;border-top:1px solid rgba(16,43,73,.17)}.policy-section h2{font-size:clamp(1.2rem,2.5vw,1.65rem);margin:0 0 12px}.policy-section p{line-height:1.75;margin:0;max-width:75ch}.policy-section a{color:#a74432;text-decoration:underline;text-underline-offset:3px}@media(max-width:640px){.legal-main{padding:48px 0 70px}.legal-content{margin-top:24px}}
+
+/* Tool subpages */
+.back-link{display:block;width:fit-content;margin-bottom:16px;color:rgba(255,255,255,.75);font-weight:700;font-size:.9rem}
+.back-link:hover{color:#fff}
+.tool-section{background:#0e141c}
+.tool-frame{display:block;width:100%;min-height:640px;border:0;border-radius:18px;background:#0e141c}
+.tool-note{margin-top:16px;text-align:center;color:#9aa8c2;font-size:.9rem}
+.tool-note a{color:var(--orange);font-weight:800}
+.tool-thumb-link{display:block;margin:-14px -14px 22px;border-radius:12px;overflow:hidden;background:#0e141c}
+.tool-thumb{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:center top;transition:transform .3s ease}
+.tool-thumb-link:hover .tool-thumb{transform:scale(1.03)}
