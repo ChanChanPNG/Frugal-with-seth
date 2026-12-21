@@ -50,3 +50,25 @@
 .home-tool strong{font-family:Outfit,sans-serif;font-size:1.35rem;line-height:1.2;letter-spacing:-.025em;color:var(--ink)}
 .home-tool-all{justify-content:center;gap:12px;padding:32px;background:var(--navy);color:#fff;font-weight:700}
 .home-tool-all strong{color:#fff;font-size:1.7rem}
+
+/* About page */
+.about-stat{display:flex;align-items:center;gap:18px;margin:28px 0;padding-left:20px;border-left:4px solid var(--orange)}
+.about-stat strong{font-family:Outfit,sans-serif;font-size:2.3rem;line-height:1.05;letter-spacing:-.04em;white-space:nowrap}
+.about-stat span{color:#5e6e7e;max-width:240px;line-height:1.45}
+.worth-it{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;margin-top:22px;padding:42px;border-radius:22px;background:var(--navy);color:#fff}
+.worth-it h3{margin:8px 0 12px;font-size:1.8rem}
+.worth-it p{color:#cbd8e4}
+.worth-it .card-link{color:#ffba88}
+.worth-it-nums{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.worth-it-nums div{display:flex;flex-direction:column;gap:4px;padding:26px 18px;border-radius:16px;background:#ffffff14;text-align:center;color:#cbd8e4;font-size:.9rem}
+.worth-it-nums strong{font-family:Outfit,sans-serif;font-size:2.1rem;line-height:1.15;letter-spacing:-.04em;color:#fff;white-space:nowrap}
+.worth-it-nums .mine{background:#fff;color:#5e6e7e}
+.worth-it-nums .mine strong{color:var(--ink)}
+.about-tools{border-top:1px solid #e5e4df}
+.about-tool{display:grid;grid-template-columns:.8fr 1.2fr auto;gap:24px;align-items:center;padding:22px 6px;border-bottom:1px solid #e5e4df}
+.about-tool::after{content:"→";color:var(--orange);font-weight:800}
+.about-tool strong{font-family:Outfit,sans-serif;font-size:1.25rem;letter-spacing:-.02em}
+.about-tool span{color:var(--muted)}
+.about-tool:hover strong{color:var(--orange)}
+@media(max-width:800px){.worth-it{grid-template-columns:1fr;gap:26px;padding:30px 24px}.about-tool{grid-template-columns:1fr auto;gap:4px 16px}.about-tool span{grid-row:2;grid-column:1}.about-tool::after{grid-row:1/3;grid-column:2}}
+@media(max-width:440px){.about-stat{display:block}.about-stat span{display:block;margin-top:6px}.worth-it-nums strong{font-size:1.65rem}}
