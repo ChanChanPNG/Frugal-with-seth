@@ -43,15 +43,15 @@ The GHL newsletter iframe uses form ID `gMBdgS7zAOevqR2bqvjG` and loads GoHighLe
 ## Legal pages (October 29, 2026)
 Added `/privacy-policy`, `/terms-of-service`, `/sms-opt-in-policy`, and `/anti-spam-policy`, linked from every page footer. These routes are directories containing `index.html` to support clean URLs on Vercel. Review actual SMS opt-in form checkbox language, STOP/HELP support, analytics/cookie configuration, physical mailing address requirements for email, vendor practices, and legal identity prior to publication. This release does not modify the embedded GHL form or establish SMS consent by itself.
 
-## Blog
+## Articles
 
-The blog lives at `/blog` (`blog/index.html`). Each article is its own page at `/blog/<slug>` (`blog/<slug>.html`).
+Articles live at `/articles` (`articles/index.html`). Each article is its own page at `/articles/<slug>` (`articles/<slug>.html`).
 
 To add an article:
 
-1. Copy `templates/blog-article.html` to `blog/<slug>.html`, using a short lowercase slug with dashes, e.g. `blog/iceland-on-a-budget.html`.
+1. Copy `templates/article.html` to `articles/<slug>.html`, using a short lowercase slug with dashes, e.g. `articles/iceland-on-a-budget.html`.
 2. Replace the title (in `<title>`, the `og:title` tag and the `<h1>`), the description tags, the category, date and reading time, and the article body.
-3. Put photos in `assets/blog/` and point the cover and any inline images at them. Delete the cover `<img>` if the article has none.
-4. In `blog/index.html`, copy the commented article card template to just above it (newest first), fill it in, and delete the "blog-empty" block once the first article is listed.
+3. Put photos in `assets/articles/` and point the cover and any inline images at them. Delete the cover `<img>` if the article has none.
+4. In `articles/index.html`, copy the commented article card template to just above it (newest first), fill it in, and delete the "articles-empty" block once the first article is listed.
 
 `templates/` is listed in `.vercelignore`, so the template is never published.

@@ -1,3 +1,25 @@
 {
-  "cleanUrls": true
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/blog",
+      "destination": "/articles",
+      "permanent": true
+    },
+    {
+      "source": "/blog/:slug",
+      "destination": "/articles/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/resources",
+      "destination": "/articles",
+      "permanent": true
+    },
+    {
+      "source": "/resources.html",
+      "destination": "/articles",
+      "permanent": true
+    }
+  ]
 }
