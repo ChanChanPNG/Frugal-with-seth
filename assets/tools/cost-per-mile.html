@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cost per mile calculator</title>
+<meta name="claude:search" content="A car cost per mile calculator comparing two cars, gas or electric, split into variable and optional fixed costs, with a chart of how cost changes with miles driven. Pick a state for gas and home power prices, then use averages or your own numbers. Also an EV versus gas driving cost calculator.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Single column, same look as the other site tools: settings, answer, mileage chart, then the ledger */
+:root{
+  --paper:#f2f5f7;--surface:#ffffff;--ink:#132130;--muted:#566574;--line:#d6dee5;
+  --accent:#1d55c9;--accent-soft:#e6eefc;--good:#0d7541;--good-soft:#e2f4ea;
+  --c1:#1d55c9;--c2:#c0620a;--c3:#7d4bb0;--c4:#0d7541;--c5:#6b7a89;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --body:Figtree,"Segoe UI",system-ui,-apple-system,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0e151d;--surface:#16202b;--ink:#e8eef4;--muted:#9dadbc;--line:#2a3846;
+  --accent:#5b8ef0;--accent-soft:#1b2b47;--good:#4cc98a;--good-soft:#12301f;
+  --c1:#4b83ea;--c2:#c8761f;--c3:#a06fd0;--c4:#2a9d68;--c5:#8a9aab;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --paper:#0e151d;--surface:#16202b;--ink:#e8eef4;--muted:#9dadbc;--line:#2a3846;
+  --accent:#5b8ef0;--accent-soft:#1b2b47;--good:#4cc98a;--good-soft:#12301f;
+  --c1:#4b83ea;--c2:#c8761f;--c3:#a06fd0;--c4:#2a9d68;--c5:#8a9aab;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 var(--body);font-variant-numeric:tabular-nums}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 40px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.1}
+h1{font-size:clamp(26px,4.5vw,40px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:22px;font-weight:800}
+h3{font-size:18px;font-weight:600;margin-bottom:8px}
+p{margin:0}
+.brand{font-weight:700;color:var(--accent);margin-bottom:4px}
+.sub{color:var(--muted);max-width:65ch;margin:8px 0 18px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-weight:600}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+input,select{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0;width:100%;font-weight:700}
+input::placeholder{font-weight:400;color:var(--muted);opacity:.75}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted);min-width:0}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent)}
+.hint{color:var(--muted);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row button{max-width:100%;overflow-wrap:anywhere}
+.between{justify-content:space-between}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:12px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.pair>div{min-width:0;overflow-wrap:anywhere}
+.pair>div+div{border-left:1px solid var(--line);padding-left:14px}
+.who{font-weight:700;color:var(--muted)}
+.big{font:800 clamp(28px,8.5vw,54px)/1.1 var(--display);white-space:nowrap}
+.verdict{margin-top:14px;border-radius:10px;padding:12px 14px;background:var(--good-soft);color:var(--good);font:800 19px/1.25 var(--display)}
+.fees{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;margin-top:10px}
+.fees button{font-size:13px;padding:4px 10px}
+.barrow{margin-bottom:10px}
+.bar{display:flex;gap:2px;height:18px;border-radius:4px;overflow:hidden;background:var(--paper)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--muted);font-size:13px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.figure{position:relative;margin:8px 0}
+.figure svg{display:block;width:100%;touch-action:pan-y;cursor:pointer}
+.figure text{fill:var(--muted);font-size:11px}
+.figure .grid{stroke:var(--line);stroke-width:1}
+.figure .now{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 3}
+.figure .cross{stroke:var(--ink);stroke-width:1;opacity:.5}
+.figure polyline{fill:none;stroke-width:2;stroke-linejoin:round}
+.figure polyline.usline{stroke:var(--c5);stroke-width:3;stroke-dasharray:1 6;stroke-linecap:round}
+.tip{position:absolute;top:4px;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;white-space:nowrap;box-shadow:0 6px 18px #0003}
+.tip i{display:inline-block;width:10px;height:3px;margin-right:6px;vertical-align:3px}
+.tip[hidden]{display:none}
+.takeaway{margin-top:10px;font-weight:600}
+.tabs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:10px 0 4px}
+.tabs button{text-align:left;padding:10px 12px;border-width:2px;border-radius:10px;overflow-wrap:anywhere}
+.tabs i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+.tabs small{display:block;font-weight:400;color:var(--muted)}
+.step{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px}
+.step h4,.step summary{display:flex;align-items:center;gap:10px;margin:0 0 10px;font:600 17px/1.2 var(--display)}
+.step summary{list-style:none;margin:0}
+.step summary::-webkit-details-marker{display:none}
+.step summary::after{content:"+";margin-left:auto;font-size:24px;color:var(--accent)}
+.step[open] summary{margin-bottom:10px}
+.step[open] summary::after{content:"\2212"}
+.num{display:grid;place-items:center;width:26px;height:26px;flex:none;border-radius:50%;background:var(--accent-soft);border:1px solid var(--accent);font:700 13px var(--body)}
+.ttl small{display:block;font:400 13px var(--body);color:var(--muted)}
+.set:last-child{margin-bottom:0}
+.section{margin-top:26px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+.block{margin-top:18px}
+.check{flex-direction:row;align-items:center;gap:8px;margin:12px 0 8px;font-size:14px;color:var(--ink)}
+input[type=checkbox]{width:18px;height:18px;flex:none;padding:0;margin:0;accent-color:var(--accent)}
+.check+.set{margin-bottom:8px}
+.quick{border-top:1px solid var(--line);padding:12px 0 4px;margin-top:12px}
+.quick b i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:8px 0}
+.quick .hint{margin-bottom:8px}
+.triplabel{max-width:320px;margin-bottom:14px}
+.tripbig{font:800 clamp(24px,7vw,40px)/1.15 var(--display);overflow-wrap:anywhere}
+.tl{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tl.head{font-weight:700;border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+.tl.sm{color:var(--muted);font-size:13px}
+.out{margin-top:12px;border-radius:10px;padding:12px 14px;background:var(--accent-soft)}
+.line small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+.line{border-top:1px solid var(--line);padding:12px 0}
+.line .top{display:flex;justify-content:space-between;gap:10px}
+.line .val{font-weight:700;font-size:18px;text-align:right;white-space:nowrap}
+.line .val small{font-weight:400}
+.line .row{margin-top:8px}
+.line .row button{font-size:13px;padding:3px 10px}
+.line .set{margin:8px 0 0}
+.line.notadded .val{color:var(--muted);font-weight:500}
+.off{opacity:.55}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-size:13px}
+th:first-child,td:first-child{text-align:left}
+tr.head td{font-weight:700;padding-top:16px;border-bottom:2px solid var(--line)}
+tr.subtotal td{font-weight:700}
+tr.total td{font-weight:700;background:var(--accent-soft)}
+a{color:var(--accent)}
+footer{color:var(--muted);font-size:13px;margin-top:20px;max-width:80ch}
+footer p,footer li{margin-bottom:6px}
+footer ul{padding-left:18px}
+summary{cursor:pointer;font-weight:700;color:var(--ink);margin-bottom:8px}
+.figsum{margin-top:10px;font-size:13px}
+@media (max-width:560px){.panel{padding:14px}}
+#mtable th,#mtable td{padding-left:3px;padding-right:3px;font-size:12.5px;white-space:nowrap}
+
+/* phones: one column, columns dissolve so sections keep their reading order */
+.app{display:flex;flex-direction:column}
+.col,.results{display:contents}
+.s1{order:1}.s3{order:2}.s7{order:3}.s2{order:4}.s4{order:5}.toolbar{order:6}.s5{order:7}.s6{order:8}.s8{order:9}
+.fold summary{display:flex;align-items:center;gap:10px;margin:0;list-style:none;font:600 18px/1.2 var(--display)}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary::after{content:"+";margin-left:auto;font-size:24px;color:var(--accent)}
+.fold[open] summary{margin-bottom:10px}
+.fold[open] summary::after{content:"\2212"}
+/* desktop: inputs left, results right, the whole tool fits one screen */
+@media (min-width:760px){
+  .wrap{max-width:1240px;padding:12px 14px 24px}
+  .top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+  .top .brand{margin:0}
+  .top h1{font-size:24px}
+  .top .sub{display:none}
+  .app{display:grid;grid-template-columns:minmax(300px,2fr) minmax(0,3fr);grid-template-rows:minmax(0,1fr);gap:12px;height:var(--apph,640px)}
+  .col{display:flex;flex-direction:column;min-height:0}
+  .col .panel{order:0;margin-bottom:10px;padding:14px;flex:none}
+  .col-in{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding-right:4px}
+  .col-out .s3 .big{font-size:36px}
+  .col-out .s3 .verdict{margin-top:8px;padding:8px 12px;font-size:16px}
+  .results{scrollbar-gutter:stable;display:block;flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding-right:4px}
+}
+.off{display:none!important}
+.toolbar{margin:0 0 14px}
+.toolbar>span{display:block;margin-bottom:6px;color:var(--muted);font-size:13px;font-weight:700}
+.more>summary{margin-top:8px}
+.toolbar .row{flex-wrap:nowrap;align-items:stretch}
+.toolbar button{flex:1;padding-inline:8px}
+@media (min-width:760px){.col .toolbar{order:0;margin-bottom:10px;flex:none}.toolbar>span{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+  <div class="brand">FrugalWithSeth</div>
+  <h1>What does a mile cost you?</h1>
+  <p class="sub">Start with averages, then swap in your own numbers wherever you know them. Compare any two cars, gas or electric. Prices checked December 28, 2026.</p>
+  </header>
+  <noscript><p class="panel">This tool needs JavaScript.</p></noscript>
+
+  <div class="app">
+  <div class="col col-in">
+  <section class="panel s1">
+    <div class="set">
+      <label>Where you drive<select id="state"></select></label>
+      <label>Miles you drive a year<input id="miles" type="number" inputmode="numeric" min="1" step="500"></label>
+    </div>
+    <div class="row between">
+      <div class="row" id="chips"></div>
+      <button type="button" id="reset">Reset to averages</button>
+    </div>
+    <p class="hint" id="milesnote" hidden>Enter at least 100 miles a year. Using 12,000 for now.</p>
+  </section>
+  <details class="panel fold s7" id="editbox">
+    <summary><span class="ttl">Edit the cars<small id="editsum"></small></span></summary>
+    <p class="hint">Pick a car, then work down the steps.</p>
+    <div class="tabs" id="tabs"></div>
+    <div id="editor"></div>
+  </details>
+  <details class="panel fold s2" id="savedbox">
+    <summary><span class="ttl">Your saved numbers<small id="savedsum"></small></span></summary>
+    <p class="hint">Already know what a mile costs you? Type it once. It's saved in this browser and replaces the detailed settings for that car.</p>
+    <div id="quick"></div>
+  </details>
+  </div>
+  <div class="col col-out">
+  <section class="panel s3" aria-live="polite">
+    <div class="pair" id="answer"></div>
+    <div class="verdict" id="verdict"></div>
+    <div class="fees" id="fees"><span class="hint" id="feesnote"></span><button type="button" data-fees="toggle" id="feesbtn"></button></div>
+  </section>
+  <div class="results">
+  <section class="panel s4">
+    <div class="row between">
+      <h3 style="margin:0">As your miles change</h3>
+      <div class="row"><button type="button" data-view="mile">Cost per mile</button><button type="button" data-view="year">Cost per year</button></div>
+    </div>
+    <div class="legend block" id="carlegend"></div>
+    <div class="figure" id="figure"><div id="chart"></div><div class="tip" id="tip" hidden></div></div>
+    <label><span>Slide to change your miles: <span id="slideout"></span></span><input id="slide" type="range" min="1000" max="30000" step="500"></label>
+    <details class="more" id="morebox">
+    <summary>Details: what changes with your miles</summary>
+    <p class="takeaway" id="takeaway"></p>
+    <p class="hint">The average is AAA's <b>new</b> car, with the same optional costs you added. Loan interest is left out.</p>
+    <div class="figsum"><h3>What changes with your miles</h3><div class="row" id="mcars"></div><div class="scroll"><table id="mtable"></table></div><p class="hint">Cost per mile, by miles a year. Fuel is charging or gas; fees include insurance. Depreciation per mile falls as you drive more. Upkeep and charging or gas stay the same per mile, so their yearly bill grows. AAA keeps insurance and registration the same at any mileage.</p></div>
+    </details>
+  </section>
+  <div class="toolbar" id="toolbar"><span>More ways to look at it</span><div class="row"><button type="button" data-tool="drive">Cost of a drive</button><button type="button" data-tool="split">Where each mile goes</button><button type="button" data-tool="table">Side by side</button></div></div>
+  <section class="panel s5 off" id="tool-drive">
+    <h3>Cost of a drive</h3>
+    <label class="triplabel">If I take a drive of this many miles<input id="trip" type="number" inputmode="decimal" min="0" step="any"></label>
+    <div class="pair" id="tripout" aria-live="polite"></div>
+    <p class="hint">Fixed costs are this drive's share of your yearly bills. If you're keeping the car either way, the extra cost of going is mostly the variable part.</p>
+  </section>
+  <section class="panel s6 off" id="tool-split">
+    <h3>Where each mile goes</h3>
+    <div id="bars"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+  <section class="panel s8 off" id="tool-table">
+    <h3>Side by side</h3>
+    <div class="scroll"><table id="table"></table></div>
+  </section>
+  </div>
+  </div>
+  </div>
+
+  <footer>
+    <details>
+      <summary>Where the averages come from</summary>
+      <ul>
+        <li>Depreciation ($4,422 a year over 15,000 miles), insurance ($2,098 a year), license, registration, and taxes ($802 a year), and maintenance, repairs, and tires ($0.117 a mile) come from <a href="https://newsroom.aaa.com/wp-content/uploads/2026/09/AAA_YDC-Fact-Sheet_2026.pdf" target="_blank" rel="noopener">AAA Your Driving Costs 2026</a>. These are <b>new car</b> averages and are not EV specific, so a used car will often lose less value.</li>
+        <li>Depreciation by mileage is from the <a href="https://newsroom.aaa.com/wp-content/uploads/2026/09/8-YDC-Brochure_2026-1.pdf" target="_blank" rel="noopener">AAA 2026 brochure</a>: $419 less a year at 10,000 miles and $484 more at 20,000. Below 10,000 and above 20,000 the same rate is carried on. It covers all vehicle types, and EVs often lose value faster.</li>
+        <li>The average US car line uses AAA's new car figures from the same brochure: fuel at $0.1732 a mile and maintenance, repairs, and tires at $0.1173.</li>
+        <li>If you enter paid and sell prices, the mileage part is taken out of that yearly loss, so the total matches at the miles you entered and moves from there.</li>
+        <li>The split of $0.117 into tires ($0.020), maintenance ($0.066), and repair reserve ($0.031) is my estimate.</li>
+        <li>Gas by state: <a href="https://gasprices.aaa.com/state-gas-price-averages/" target="_blank" rel="noopener">AAA</a>, December 27, 2026. Premium is estimated as regular plus $0.89, the national gap.</li>
+        <li>Home power by state: <a href="https://energyfactbook.com/electric-power-monthly/" target="_blank" rel="noopener">EIA residential prices</a>, September 2026, via Energy Factbook.</li>
+        <li>Fast charger and Tesla owner prices are national averages from Paren, Q3 2026, as <a href="https://electrek.co/2026/10/13/tesla-still-leads-us-supercharger-growth-but-its-raised-prices/" target="_blank" rel="noopener">reported by Electrek</a>. Public Level 2 at $0.30 is the middle of a typical $0.20 to $0.40 range.</li>
+        <li>Charging losses of 15% (Level 1), 10% (Level 2), and 5% (DC fast) are typical estimates, informed by <a href="https://prix-carburant.eu/en/article/ev-charging-losses-adac-socket-wallbox" target="_blank" rel="noopener">ADAC test results</a>. Cold or hot weather can change them. <a href="https://epa.gov/greenvehicles/fuel-economy-and-ev-range-testing" target="_blank" rel="noopener">EPA ratings already include charging losses</a>.</li>
+        <li>The EV yearly fee of $150 is about the <a href="https://www.evspeedy.com/ev-fees-vs-gas-tax/" target="_blank" rel="noopener">median of states that charge one</a>. Yours may be higher, lower, or zero.</li>
+        <li>30 kWh per 100 miles (300 Wh per mile), 24 mpg, and $40 a year for emissions testing are typical estimates. Not every state tests.</li>
+      </ul>
+    </details>
+    <p>Insurance, registration, and fees are left out until you add them. Loan interest and parking are not included. This is education, not financial advice. What you type is saved only in this browser.</p>
+  </footer>
+</div>
+<script>
+// state: [name, regular gas $/gal, home power $/kWh]
+const STATES={us:['U.S. average',3.341,.1817],AL:['Alabama',3.019,.1664],AK:['Alaska',3.817,.28],AZ:['Arizona',3.484,.1492],AR:['Arkansas',2.881,.1454],CA:['California',5.182,.3086],CO:['Colorado',3.114,.1788],CT:['Connecticut',3.457,.2709],DE:['Delaware',3.12,.1889],DC:['District of Columbia',3.786,.2582],FL:['Florida',3.281,.1474],GA:['Georgia',2.821,.1627],HI:['Hawaii',5.502,.4831],ID:['Idaho',3.123,.1439],IL:['Illinois',3.485,.1914],IN:['Indiana',3.316,.1705],IA:['Iowa',2.79,.1499],KS:['Kansas',2.931,.1583],KY:['Kentucky',2.969,.1354],LA:['Louisiana',2.998,.1333],ME:['Maine',3.351,.3129],MD:['Maryland',3.208,.2154],MA:['Massachusetts',3.369,.3097],MI:['Michigan',3.488,.2317],MN:['Minnesota',3.05,.1737],MS:['Mississippi',3.044,.1447],MO:['Missouri',2.912,.1601],MT:['Montana',3.282,.1569],NE:['Nebraska',3.014,.1387],NV:['Nevada',4.233,.1325],NH:['New Hampshire',3.313,.2917],NJ:['New Jersey',3.391,.2464],NM:['New Mexico',3.247,.1696],NY:['New York',3.571,.2842],NC:['North Carolina',3.143,.1541],ND:['North Dakota',3.034,.1429],OH:['Ohio',2.797,.1909],OK:['Oklahoma',2.834,.1522],OR:['Oregon',3.725,.1573],PA:['Pennsylvania',3.59,.222],RI:['Rhode Island',3.325,.2993],SC:['South Carolina',3.035,.165],SD:['South Dakota',2.999,.1631],TN:['Tennessee',2.941,.1329],TX:['Texas',2.916,.1591],UT:['Utah',3.057,.1341],VT:['Vermont',3.538,.2483],VA:['Virginia',3.26,.1774],WA:['Washington',4.098,.15],WV:['West Virginia',3.205,.1623],WI:['Wisconsin',2.95,.1942],WY:['Wyoming',3.217,.1496]};
+// variable averages are $ a mile, fixed averages are $ a year
+// AAA 2026 yearly depreciation: $4,003 at 10k miles, $4,422 at 15k, $4,906 at 20k
+const DEPLOW=419/5000,DEPHIGH=484/5000,DEPAGE=4422-15000*DEPLOW;
+const depMiles=x=>Math.min(x,15000)*DEPLOW+Math.max(x-15000,0)*DEPHIGH;
+const AVG={depage:DEPAGE,dep:DEPLOW,tires:.02,maint:.066,reserve:.031,road:0,ins:2098,reg:802,evfee:150,emis:40};
+const LINES=[
+ {id:'dep',n:'Extra depreciation from miles',g:'dep',f:[]},
+ {id:'depage',n:'Depreciation from age',g:'dep',fixed:true,always:true,f:[['paid','Paid, or worth today ($)'],['sell','Will sell for ($)'],['years','Years you own it'],['base','Miles a year that sell price assumes'],['yr','Or type a flat $ a year (miles add on top)']]},
+ {id:'tires',n:'Tires',g:'upkeep',f:[['set','Set of tires ($)'],['life','Miles they last']],calc:v=>v.set/v.life,div:'life'},
+ {id:'maint',n:'Maintenance',g:'upkeep',f:[['cost','Cost per service ($)'],['every','Miles between services']],calc:v=>v.cost/v.every,div:'every'},
+ {id:'reserve',n:'Repair reserve fund',g:'upkeep',f:[['save','You set aside ($)'],['every','For every how many miles']],calc:v=>v.save/v.every,div:'every'},
+ {id:'road',n:'Per-mile road charge',g:'upkeep',only:'ev',f:[['cap','Yearly max ($), blank if none']]},
+ {id:'ins',n:'Insurance',fixed:true,f:[['mo','Premium per month ($)']],calc:v=>v.mo*12},
+ {id:'reg',n:'Registration and taxes',fixed:true,f:[['yr','Per year ($)']],calc:v=>v.yr},
+ {id:'evfee',n:'EV yearly fee',fixed:true,only:'ev',f:[['yr','Per year ($)']],calc:v=>v.yr},
+ {id:'emis',n:'Emissions test',fixed:true,f:[['yr','Per year ($)']],calc:v=>v.yr}
+];
+const GROUPS=[['dep','Depreciation','--c1'],['fuel','Charging or gas','--c2'],['upkeep','Upkeep and road charge','--c3'],['fixed','Fixed costs','--c4'],['own','Your saved variable cost','--c5']];
+const CARCOL={a:'--c1',b:'--c2'};
+const KEY='fws-cost-per-mile-v3';
+
+const newCar=(name,type)=>({name,type,eff:{ev:'30',gas:'24'},sel:{ev:'home',gas:'reg'},price:{},quick:{},lines:{}});
+const fresh=()=>({v:3,trip:'100',state:'us',miles:'12000',tab:'a',view:'mile',add:{},cars:{a:newCar('','ev'),b:newCar('','gas')}});
+let S=fresh();
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=x=>{const n=parseFloat(x);return Number.isFinite(n)?n:null};
+const miles=()=>{const n=num(S.miles);return n>=100?n:12000};
+const money=v=>(v<0?'-':'')+'$'+Math.abs(v).toFixed(3);
+const dollars=v=>(v<0?'-':'')+'$'+Math.abs(Math.round(v)).toLocaleString('en-US');
+const count=v=>Math.round(v).toLocaleString('en-US');
+const TYPE={ev:'Electric car',gas:'Gas car'};
+// a typed nickname wins; otherwise number the cars within their type
+const nick=k=>{const n=S.cars[k].name;return n&&!/^(Electric|Gas) car( #\d)?$/.test(n)?n:''};
+const autoName=k=>{const t=S.cars[k].type,keys=Object.keys(S.cars);return TYPE[t]+' #'+keys.slice(0,keys.indexOf(k)+1).filter(x=>S.cars[x].type===t).length};
+const name=k=>nick(k)||autoName(k);
+const lines=car=>LINES.filter(L=>!L.only||L.only===car.type);
+
+function energy(type){
+  const [place,gas,power]=STATES[S.state]||STATES.us;
+  return type==='ev'
+    ?[['l1','Level 1, home wall outlet',power],['home','Level 2, home charger',power],['l2','Level 2, public',.30],['fastoff','Supercharger / DC fast, off-peak',.44],['fastpeak','Supercharger / DC fast, peak',.64],['tesla','Tesla Supercharger, owner rate',.40],['free','Free charger',0]]
+    :[['reg',`Regular, ${place}`,gas],['prem','Premium (estimate)',+(gas+.89).toFixed(3)]];
+}
+function lineState(car,id){return car.lines[id]||(car.lines[id]={mode:'avg',cpm:'',f:{}})}
+// variable lines return $ a mile, fixed lines return $ a year
+// price paid and resale value cover the whole loss, miles included
+// the per-mile part: your own rate, or the AAA curve
+function mileDep(car,x){const s=lineState(car,'dep'),c=num(s.cpm);return s.mode==='mine'&&c!==null&&c>=0?c*x:depMiles(x)}
+// paid, sell and years give the whole yearly loss at a stated mileage
+function bought(car){
+  const s=lineState(car,'depage');if(s.mode!=='mine')return null;
+  const [paid,sell,years,base]=['paid','sell','years','base'].map(k=>num(s.f[k]));
+  if(paid===null||sell===null||years===null||years<=0||sell<0||paid<sell)return null;
+  return{total:(paid-sell)/years,base:base>0?base:miles()};
+}
+function depParts(car){
+  const b=bought(car);
+  if(b){
+    const part=mileDep(car,b.base);
+    // a loss smaller than the usual mileage part is all counted per mile
+    if(part>b.total)return{flat:0,perMile:x=>b.total/b.base*x,own:b,squeezed:true};
+    return{flat:b.total-part,perMile:x=>mileDep(car,x),own:b};
+  }
+  const s=lineState(car,'depage'),typed=num(s.f.yr);
+  return{flat:s.mode==='mine'&&typed!==null&&typed>=0?typed:DEPAGE,perMile:x=>mileDep(car,x)};
+}
+// what to say under the two depreciation lines
+function depNote(car){
+  const s=lineState(car,'depage'),d=depParts(car);if(s.mode!=='mine')return null;
+  const [paid,sell,years,typed]=['paid','sell','years','yr'].map(k=>num(s.f[k]));
+  if(d.own)return `Your prices mean ${dollars(d.own.total)} a year at ${count(d.own.base)} miles. ${d.squeezed?'That is less than the usual mileage loss, so it all counts per mile':'The mileage part is on the line in step 3'}`;
+  const using=typed!==null&&typed>=0?'your yearly number':'the average';
+  if(paid!==null&&sell!==null&&sell>paid)return `Sell price is higher than paid, so we are using ${using}`;
+  if([paid,sell,years].some(v=>v!==null&&v<0)||(years!==null&&years===0))return `Prices can't be negative and years must be above 0. Using ${using}`;
+  if([paid,sell,years].some(v=>v!==null))return `Fill in paid, sell, and years to use them. Using ${using} for now`;
+  if(typed!==null&&typed<0)return 'Negative numbers are ignored. Using the average';
+  return typed===null?'Blank, so using the average':'Your number, with the per-mile part added on top';
+}
+function lineValue(car,L){
+  const s=lineState(car,L.id);
+  if(L.id==='depage')return depParts(car).flat;
+  if(L.id==='dep')return depParts(car).perMile(miles())/miles();
+  if(s.mode==='mine'){
+    const v={};let full=!!L.calc;
+    for(const [k] of L.f){v[k]=num(s.f[k]);if(v[k]===null)full=false}
+    if(full&&(!L.div||v[L.div]>0)&&L.calc(v)>=0)return L.calc(v);
+    if(num(s.cpm)>=0&&num(s.cpm)!==null)return num(s.cpm);
+  }
+  // electric cars have no tailpipe to test
+  return L.id==='emis'&&car.type==='ev'?0:AVG[L.id];
+}
+function price(car,id){const p=num(car.price[id]);return p!==null&&p>=0?p:energy(car.type).find(o=>o[0]===id)[2]}
+const EFF={ev:30,gas:24};
+const badEff=car=>!(num(car.eff[car.type])>0);
+// your own variable and fixed cost per mile, if saved; fixed is held as a yearly bill
+function quickOf(car){
+  const q=car.quick||{},v=num(q.v),f=num(q.f),b=num(q.base);
+  if(!(v>=0&&v!==null)&&!(f>=0&&f!==null))return null;
+  return{v:v>0?v:0,f:f>0?f:0,base:b>=100?b:miles()};
+}
+// percent of the power you pay for that never reaches the battery
+const LOSS={l1:15,home:10,l2:10,fastoff:5,fastpeak:5,tesla:5,free:0};
+function lossPct(car,id){const v=num(car.lossPct&&car.lossPct[id]);return v===null?LOSS[id]:Math.min(Math.max(v,0),50)}
+function fuelCost(car,id){
+  const e=badEff(car)?EFF[car.type]:num(car.eff[car.type]);
+  if(car.type!=='ev')return price(car,id)/e;
+  return price(car,id)*e/100/(car.loss?1-lossPct(car,id)/100:1);
+}
+// yearly cap on the per-mile road charge, Infinity when there is none
+function roadCap(car){const s=lineState(car,'road'),c=num(s.f.cap);return s.mode==='mine'&&c!==null&&c>=0?c:Infinity}
+const roadRate=car=>car.type==='ev'?lineValue(car,LINES.find(L=>L.id==='road')):0;
+const yearly=(r,x)=>r.rate*x+r.fixed+(r.dep?r.dep(x):0)+(r.road?Math.min(r.road*x,r.cap):0);
+// rate = variable $ a mile without the road charge, road = per-mile charge up to cap, fixed = $ a year
+function compute(car,energyId){
+  const q=quickOf(car),p={dep:0,fuel:0,upkeep:0,fixed:0,own:0},rows={},m=miles();
+  if(q){
+    const fixed=q.f*q.base;p.own=q.v;p.fixed=fixed/m;
+    return{p,rows,rate:q.v,road:0,cap:Infinity,fixed,total:q.v+fixed/m,own:true};
+  }
+  let rate=rows.fuel=p.fuel=fuelCost(car,energyId||car.sel[car.type]),fixed=0;
+  const road=roadRate(car),cap=roadCap(car);
+  const d=depParts(car);
+  for(const L of lines(car)){
+    if(L.id==='dep'){rows.dep=d.perMile(m)/m;p.dep+=rows.dep;continue}
+    if(L.id==='road'){rows.road=Math.min(road,cap/m);p.upkeep+=rows.road;continue}
+    if(L.fixed){
+      // the per-mile charge replaces the yearly EV fee
+      if((!L.always&&!S.add[L.id])||(L.id==='evfee'&&road>0))continue;
+      const y=lineValue(car,L);fixed+=y;rows[L.id]=y/m;p[L.g||'fixed']+=y/m;
+    }else{const v=lineValue(car,L);rate+=v;rows[L.id]=v;p[L.g]+=v}
+  }
+  const r={p,rows,rate,road,cap,fixed,dep:d.perMile,own:false};r.total=yearly(r,m)/m;return r;
+}
+function note(car,id){
+  return {dep:'AAA: about $0.084 a mile up to 15,000 a year, $0.097 past that',depage:'AAA new car average, about $3,165 a year before miles',tires:'Estimate: $900 set every 45,000 miles',maint:'Estimated share of AAA upkeep figure',reserve:'Estimated share of AAA upkeep figure',
+    road:'A few states bill EVs by the mile, often with a yearly max. This replaces the yearly EV fee',
+    ins:'AAA average, $2,098 a year',reg:'AAA average, $802 a year',evfee:'Typical state fee, about $150 a year. Some states charge none',emis:car.type==='ev'?'Electric cars are usually exempt, so the average is $0':'Only some states require it. Estimate, $40 a year'}[id];
+}
+const fields=(car,L,s)=>`<div class="set">${L.f.map(([f,t])=>`<label>${t}<input id="f-${L.id}-${f}" type="number" inputmode="decimal" step="any" data-field="${f}" data-id="${L.id}" value="${esc(s.f[f]??'')}"></label>`).join('')}${L.fixed?'':`<label>${L.id==='road'?'Charge, $ a mile':L.id==='dep'?'Loss per mile driven ($)':'Or just type $ a mile'}<input id="c-${L.id}" type="number" inputmode="decimal" step="any" data-cpm="${L.id}" placeholder="${AVG[L.id].toFixed(3)}" value="${esc(s.cpm)}"></label>`}</div>`;
+function lineHTML(car,L){
+  const s=lineState(car,L.id),added=!L.fixed||L.always||S.add[L.id];
+  const modes=`<button type="button" data-mode="avg" data-id="${L.id}" aria-pressed="${s.mode==='avg'}">${L.id==='road'?'None':'Average'}</button><button type="button" data-mode="mine" data-id="${L.id}" aria-pressed="${s.mode==='mine'}">My number</button>`;
+  return `<div class="line${added?'':' notadded'}" data-line="${L.id}"><div class="top"><div><b>${L.n}</b><small id="n-${L.id}"></small></div><div class="val" id="v-${L.id}"></div></div>
+    <div class="row">${L.fixed&&!L.always?`<button type="button" data-add="${L.id}">${added?'Remove':'+ Add'}</button>`:''}${added?modes:''}</div>
+    ${added&&s.mode==='mine'?fields(car,L,s):''}</div>`;
+}
+
+// steps 3 and 4 stay open or closed across redraws
+const OPEN={};
+const head=(n,title,id)=>`<span class="num">${n}</span><span class="ttl">${title}${id?`<small id="${id}"></small>`:''}</span>`;
+function renderEditor(){
+  const k=S.tab,car=S.cars[k],ev=car.type==='ev';
+  $('tabs').innerHTML=['a','b'].map(x=>`<button type="button" data-tab="${x}" aria-pressed="${x===k}"><i style="background:var(${CARCOL[x]})"></i><b id="tn-${x}">${esc(name(x))}</b><small id="tp-${x}"></small></button>`).join('');
+  let h=`<div class="step"><h4>${head(1,'The car')}</h4>
+  <div class="row" style="margin-bottom:12px"><button type="button" data-type="ev" aria-pressed="${ev}">Electric</button><button type="button" data-type="gas" aria-pressed="${!ev}">Gas</button></div>
+  <div class="set">
+    <label>${ev?(S.unit==='wh'?'Wh per mile':'kWh per 100 miles'):'Miles per gallon'}<input id="eff" type="number" inputmode="decimal" step="any" min="0" data-car="eff" value="${esc(ev&&S.unit==='wh'&&num(car.eff.ev)!==null?+(car.eff.ev*10).toFixed(3):car.eff[car.type])}"></label>
+    ${ev?`<label>Efficiency units<select id="unit"><option value="kwh">kWh per 100 miles</option><option value="wh" ${S.unit==='wh'?'selected':''}>Wh per mile</option></select></label>`:''}
+    <label>Nickname (optional)<input id="name" maxlength="24" data-car="name" placeholder="${esc(autoName(k))}" value="${esc(nick(k))}"></label>
+  </div></div>
+  <div id="detail">
+  <div class="step"><h4>${head(2,ev?'How you charge':'What you pump')}</h4>`;
+  const sel=car.sel[car.type],opts=energy(car.type),def=opts.find(o=>o[0]===sel)[2],home=ev&&(sel==='home'||sel==='l1');
+  h+=`<div class="set">
+    <label>${ev?'Charge type':'Fuel type'}<select id="etype">${opts.map(([id,n])=>`<option value="${id}" ${id===sel?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
+    <label>${ev?'Cost per kWh ($)':'Cost per gallon ($)'}<input id="price" type="number" inputmode="decimal" step="any" min="0" data-price="${sel}" value="${esc(car.price[sel]??def)}"></label>
+  </div>
+  <p class="hint">${home?`Home power price used: ${esc((STATES[S.state]||STATES.us)[0])}. `:''}Type your own price over it any time.</p>`;
+  if(ev){
+    h+=`<label class="check"><input id="loss" type="checkbox" ${car.loss?'checked':''}>Include power lost as heat while charging</label>`;
+    if(car.loss)h+=`<div class="set"><label>Power lost (%)<input id="losspct" type="number" inputmode="decimal" step="any" min="0" max="50" data-loss="${sel}" value="${esc((car.lossPct&&car.lossPct[sel])??LOSS[sel])}"></label></div>`;
+    h+=`<p class="hint">Turn this on if your efficiency number comes from your car's screen. EPA window sticker figures already include it.</p>`;
+  }
+  h+=`<div class="out"><div class="hint">${ev?'Charging':'Gas'} cost per mile</div><div class="big" id="fuel-out"></div><div class="hint" id="fuel-note"></div></div>`;
+  h+=`</div>
+  <details class="step" data-step="miles" ${OPEN.miles?'open':''}><summary>${head(3,'Costs that grow with miles','sum-miles')}</summary>
+  <p class="hint">Blank boxes keep the average.</p>${lines(car).filter(L=>!L.fixed).map(L=>lineHTML(car,L)).join('')}</details>
+  <details class="step" data-step="year" ${OPEN.year?'open':''}><summary>${head(4,'Yearly costs','sum-year')}</summary>
+  <p class="hint">You pay these however far you drive. Depreciation from age always counts. The rest are optional, and adding one counts it for both cars.</p>${lines(car).filter(L=>L.fixed).map(L=>lineHTML(car,L)).join('')}</details>`;
+  $('editor').innerHTML=h+'</div>';
+}
+
+function niceStep(raw){const p=10**Math.floor(Math.log10(raw));return [1,2,2.5,5,10].map(x=>x*p).find(x=>x>=raw)}
+let G=null;
+// AAA 2026 average new car: fuel $0.1732 and upkeep $0.1173 a mile, plus the optional costs you added
+function usAvg(){
+  const fixed=DEPAGE+['ins','reg','emis'].reduce((t,id)=>t+(S.add[id]?AVG[id]:0),0);
+  return{rate:.1732+.1173,fixed,dep:depMiles,road:0,cap:Infinity};
+}
+// on desktop the graph shrinks or grows so it and its slider fit in the results area
+let lastHeight=240;
+function chartHeight(){
+  const box=document.querySelector('.results');
+  if(!matchMedia('(min-width:760px)').matches||!$('chart').offsetParent)return 240;
+  const above=$('chart').getBoundingClientRect().top-box.getBoundingClientRect().top+box.scrollTop;
+  const more=$('morebox'),folded=more.querySelector('summary').offsetHeight+8;
+  const below=$('toolbar').getBoundingClientRect().bottom-$('chart').getBoundingClientRect().bottom-(more.offsetHeight-folded);
+  return Math.round(Math.max(170,Math.min(320,box.clientHeight-above-below-16)));
+}
+function drawChart(R){
+  const w=Math.max(260,$('chart').clientWidth||600),h=chartHeight(),L=54,Rm=14,T=12,B=36,m=miles(),per=S.view==='mile';
+  const xmax=m>30000?Math.ceil(m/10000)*10000:30000,x0=per?(m<3000?1000:3000):0;
+  const at=(r,x)=>per?yearly(r,x)/x:yearly(r,x);
+  const kinks=['a','b'].map(k=>R[k].cap/R[k].road).filter(x=>x>x0&&x<xmax);
+  const low=per?Array.from({length:20},(_,i)=>1000+i*250).filter(x=>x>x0):[];
+  const xs=[...Array.from({length:61},(_,i)=>x0+(xmax-x0)*i/60),...low,15000,...kinks].sort((p,q)=>p-q);
+  const u=usAvg(),all=[R.a,R.b,u].flatMap(r=>xs.map(x=>at(r,x)));
+  const hi=Math.max(...all,per?.1:100),lo=Math.min(0,...all),step=niceStep((hi-lo)/4);
+  const ymin=Math.floor(lo/step)*step,ymax=Math.ceil(hi/step)*step;
+  const X=x=>L+(x-x0)/(xmax-x0)*(w-L-Rm),Y=v=>T+(ymax-v)/(ymax-ymin)*(h-T-B);
+  const fmt=v=>per?money(v):dollars(v);
+  const ylab=v=>per?'$'+v.toFixed(2):Math.abs(v)>=1000?'$'+(v/1000).toLocaleString('en-US')+'k':'$'+v;
+  let o=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="${per?'Cost per mile':'Cost per year'} by miles driven for both cars. At ${count(m)} miles, ${esc(name('a'))} ${fmt(at(R.a,m))}, ${esc(name('b'))} ${fmt(at(R.b,m))}.">`;
+  for(let v=ymin;v<=ymax+step/2;v+=step)o+=`<line class="grid" x1="${L}" x2="${w-Rm}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${ylab(+v.toFixed(4))}</text>`;
+  const ticks=[x0,xmax/3,xmax*2/3,xmax];
+  ticks.forEach((v,i)=>o+=`<text x="${X(v)}" y="${h-18}" text-anchor="${i===0?'start':i===3?'end':'middle'}">${v?Math.round(v/1000)+'k':0}</text>`);
+  o+=`<text x="${(L+w-Rm)/2}" y="${h-3}" text-anchor="middle">Miles a year</text>`;
+  const here=m>=x0&&m<=xmax;
+  if(here)o+=`<line class="now" x1="${X(m)}" x2="${X(m)}" y1="${T}" y2="${h-B}"/>`;
+  o+=`<polyline class="usline" points="${xs.map(x=>X(x).toFixed(1)+','+Y(at(u,x)).toFixed(1)).join(' ')}"/>`;
+  if(here)o+=`<circle cx="${X(m)}" cy="${Y(at(u,m))}" r="4" style="fill:var(--c5);stroke:var(--surface);stroke-width:2"/>`;
+  for(const k of ['a','b'])o+=`<polyline style="stroke:var(${CARCOL[k]})" ${k==='b'?'stroke-dasharray="7 3"':''} points="${xs.map(x=>X(x).toFixed(1)+','+Y(at(R[k],x)).toFixed(1)).join(' ')}"/>`;
+  if(here)for(const k of ['a','b'])o+=`<circle cx="${X(m)}" cy="${Y(at(R[k],m))}" r="5" style="fill:var(${CARCOL[k]});stroke:var(--surface);stroke-width:2"/>`;
+  o+=`<line class="cross" id="cross" y1="${T}" y2="${h-B}" visibility="hidden"/></svg>`;
+  $('chart').innerHTML=o;$('tip').hidden=true;
+  G={w,L,Rm,x0,xmax,X,at,R,u,fmt};
+  $('carlegend').innerHTML=['a','b'].map(k=>`<span><i style="background:var(${CARCOL[k]})"></i>${esc(name(k))}${k==='b'?' (dashed)':''}</span>`).join('')+'<span><i style="background:var(--c5)"></i>Average US car (dotted)</span>';
+}
+function takeaway(R){
+  const a=R.a,b=R.b,m=miles();
+  const extra=r=>dollars(yearly(r,m+1000)-yearly(r,m));
+  let t=`Your next 1,000 miles cost ${extra(a)} for ${name('a')} and ${extra(b)} for ${name('b')}.`;
+  // walk up the miles to find where the cheaper car changes
+  const flips=[];let lead=0;
+  for(let x=100;x<=100000;x+=100){
+    const d=yearly(a,x)-yearly(b,x),now=Math.abs(d)<.5?0:d<0?'a':'b';
+    if(!now)continue;
+    if(lead&&now!==lead)flips.push([x,lead,now]);
+    lead=now;
+  }
+  if(flips.length){
+    const [x,was,now]=flips[0];
+    t+=` ${name(was)} is cheaper under about ${count(x)} miles a year, and ${name(now)} is cheaper above that.`;
+    if(flips[1])t+=` It flips back around ${count(flips[1][0])} miles.`;
+  }else if(lead)t+=` ${name(lead)} stays cheaper however far you drive.`;
+  t+=` At ${count(m)} miles, the average US car costs ${money(yearly(usAvg(),m)/m)} a mile.`;
+  return t;
+}
+
+function update(){
+  const R={a:compute(S.cars.a),b:compute(S.cars.b)},m=miles();
+  for(const x of ['a','b']){$('tn-'+x).textContent=name(x);$('tp-'+x).textContent=money(R[x].total)+' a mile'}
+  $('milesnote').hidden=num(S.miles)>=100;
+  const cur=R[S.tab];
+  $('sum-miles').textContent=cur.own?'Using your saved numbers':money(cur.total-cur.fixed/m)+' a mile';
+  $('sum-year').textContent=cur.own?'Using your saved numbers':dollars(cur.fixed)+' a year';
+  $('answer').innerHTML=['a','b'].map(k=>`<div><div class="who">${esc(name(k))}</div><div class="big">${money(R[k].total)}</div><div class="hint">per mile</div><div class="hint">${dollars(R[k].total*m/12)} a month, ${dollars(R[k].total*m)} a year</div>${R[k].fixed?`<div class="hint">${money(R[k].total-R[k].fixed/m)} variable + ${money(R[k].fixed/m)} fixed</div>`:''}</div>`).join('');
+  const d=R.b.total-R.a.total;
+  $('verdict').textContent=Math.abs(d)<.0005?'Dead even. Both cost the same per mile.':`${name(d>0?'a':'b')} saves ${money(Math.abs(d))} a mile, or ${dollars(Math.abs(d)*m)} a year at ${count(m)} miles.`;
+
+  for(const x of ['a','b']){
+    const q=quickOf(S.cars[x]);$('qn-'+x).textContent=name(x);
+    $('qs-'+x).textContent=q?`In use: ${money(q.v)} variable + ${money(q.f)} fixed (${dollars(q.f*q.base)} a year).${num(S.cars[x].quick.f)===null?' Fixed is blank, so it counts as $0.':num(S.cars[x].quick.v)===null?' Variable is blank, so it counts as $0.':''}`:'Blank, so the calculator below is used.';
+  }
+  const fees=!!(S.add.ins&&S.add.reg),some=S.add.ins||S.add.reg;
+  $('fees').hidden=R.a.own&&R.b.own;$('fees').style.display=R.a.own&&R.b.own?'none':'';
+  $('feesnote').textContent=fees?'Includes insurance and registration.':some?`${S.add.ins?'Registration is':'Insurance is'} not counted yet.`:'Insurance and registration are not counted yet.';
+  $('feesbtn').textContent=fees?'Leave them out':some?'Add it':'Add them';
+  const used=['a','b'].filter(k=>quickOf(S.cars[k])).map(name);
+  $('savedsum').textContent=used.length?`In use for ${used.join(' and ')}`:'Not in use. Open to type your own';
+  $('editsum').textContent='Mileage, fuel, insurance, and more for both cars';
+  for(const t of ['drive','split','table']){
+    $('tool-'+t).classList.toggle('off',S.tool!==t);
+    document.querySelector(`[data-tool=${t}]`).setAttribute('aria-pressed',S.tool===t);
+  }
+  renderTrip(R);
+  drawChart(R);
+  $('slide').value=Math.min(m,30000);$('slideout').textContent=count(m)+' a year';
+  $('takeaway').textContent=takeaway(R);
+  const r=R[S.tab];
+  $('mcars').innerHTML=['a','b'].map(k=>`<button type="button" data-tab="${k}" aria-pressed="${k===S.tab}">${esc(name(k))}</button>`).join('');
+  $('mtable').innerHTML='<tr><th>Miles</th><th>Deprec.</th><th>Upkeep</th><th>Fuel</th><th>Fees</th><th>Total</th></tr>'+[1000,3000,5000,10000,15000,20000,25000].map(x=>{
+    const total=yearly(r,x)/x;
+    if(r.own)return`<tr><td>${x/1000}k</td><td>—</td><td>—</td><td>—</td><td>—</td><td>${money(total)}</td></tr>`;
+    const age=r.rows.depage*m,dep=(age+r.dep(x))/x;
+    const fuel=r.rows.fuel,fees=(r.fixed-age)/x;
+    return`<tr><td>${x/1000}k</td><td>${money(dep)}</td><td>${money(total-dep-fuel-fees)}</td><td>${money(fuel)}</td><td>${money(fees)}</td><td><b>${money(total)}</b></td></tr>`}).join('');
+
+  const max=Math.max(R.a.total,R.b.total,.001);
+  $('bars').innerHTML=['a','b'].map(k=>`<div class="barrow"><div class="hint">${esc(name(k))} ${money(R[k].total)}</div><div class="bar">${GROUPS.map(([g,n,c])=>R[k].p[g]>0?`<span title="${n} ${money(R[k].p[g])}" style="width:${R[k].p[g]/max*100}%;background:var(${c})"></span>`:'').join('')}</div></div>`).join('');
+  $('legend').innerHTML=GROUPS.filter(([g])=>R.a.p[g]>0||R.b.p[g]>0).map(([g,n,c])=>`<span><i style="background:var(${c})"></i>${n}</span>`).join('');
+
+  const k=S.tab,car=S.cars[k];
+  $('detail').className=quickOf(car)?'off':'';
+  const sel=car.sel[car.type],fuel=fuelCost(car,sel);
+  $('fuel-out').textContent=money(fuel);
+  const warn=[];
+  if(badEff(car))warn.push(`Efficiency must be above 0, so we are using ${car.type==='ev'?(S.unit==='wh'?'300 Wh per mile':'30 kWh per 100 miles'):'24 mpg'}`);
+  if(num(car.price[sel])<0)warn.push('Negative prices are ignored');
+  $('fuel-note').textContent=`${dollars(fuel*m)} a year at ${count(m)} miles`+(car.type==='ev'&&car.loss&&lossPct(car,sel)>0?`, including ${money(fuel*lossPct(car,sel)/100)} a mile lost as heat`:'')+warn.map(w=>'. '+w).join('');
+  for(const L of lines(car)){
+    const s=lineState(car,L.id),v=lineValue(car,L);
+    $('v-'+L.id).innerHTML=L.fixed?`${dollars(v)} a year<small>${L.always||S.add[L.id]?money(v/m)+' a mile':'not added'}</small>`:money(v);
+    $('n-'+L.id).textContent=s.mode==='mine'&&S.add[L.id]!==false?'Your number':note(car,L.id);
+    if(L.id==='depage'){const t=depNote(car);if(t)$('n-depage').textContent=t}
+    if(L.id==='dep'){
+      if(depParts(car).squeezed)$('n-dep').textContent='Scaled to fit your paid and sell prices';
+      else if(s.mode==='mine'&&num(s.cpm)>=0&&num(s.cpm)!==null)$('n-dep').textContent='Your rate, on top of the yearly loss';
+      else $('n-dep').textContent=note(car,'dep');
+    }
+    if(L.id==='road'){
+      const road=roadRate(car),cap=roadCap(car);
+      $('v-road').textContent=money(Math.min(road,cap/m));
+      if(road>0&&cap<Infinity)$('n-road').textContent=m*road>=cap?`Maxed out at ${dollars(cap)} a year. Extra miles are free of this charge`:`Hits the ${dollars(cap)} max at ${count(cap/road)} miles a year`;
+    }
+    if(L.id==='evfee'&&S.add.evfee&&roadRate(car)>0){
+      $('v-evfee').innerHTML=`$0 a year<small>replaced</small>`;
+      $('n-evfee').textContent='Not counted, because you pay by the mile instead';
+    }
+  }
+  renderTable(R);
+  document.querySelectorAll('[data-miles]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.miles===String(S.miles)));
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===S.view));
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+}
+function renderTable(R){
+  const m=miles(),types=[S.cars.a.type,S.cars.b.type];
+  const row=(label,fn,cls='')=>`<tr class="${cls}"><td>${label}</td><td>${fn(R.a)}</td><td>${fn(R.b)}</td></tr>`;
+  const cell=id=>r=>r.rows[id]===undefined?'—':money(r.rows[id]);
+  const head=t=>`<tr class="head"><td colspan="3">${t}</td></tr>`;
+  const used=LINES.filter(L=>!L.only||types.includes(L.only));
+  const added=used.filter(L=>L.fixed&&(L.always||S.add[L.id]));
+  let h=`<tr><th>Cost per mile</th><th>${esc(name('a'))}</th><th>${esc(name('b'))}</th></tr>`;
+  h+=head('Variable costs')+row('Charging or gas',cell('fuel'));
+  h+=used.filter(L=>!L.fixed&&(L.id!=='road'||R.a.rows.road||R.b.rows.road)).map(L=>row(L.n,cell(L.id))).join('');
+  h+=row('Variable per mile',r=>money(r.own?r.rate:r.total-r.fixed/m),'subtotal');
+  h+=head('Fixed costs');
+  h+=added.length?added.map(L=>row(L.n,cell(L.id))).join('')+row('Fixed per mile',r=>money(r.fixed/m),'subtotal'):'<tr><td colspan="3" class="hint" style="text-align:left">None added</td></tr>';
+  h+=row('Total per mile',r=>money(r.total),'total')+row('Total per year',r=>dollars(r.total*m),'total');
+  $('table').innerHTML=h;
+}
+// entries saved before the mileage box existed get the current mileage
+function fillBase(){for(const c of Object.values(S.cars)){const f=c.lines.depage&&c.lines.depage.f;if(f&&f.paid&&!f.base)f.base=String(miles())}}
+function renderQuick(){
+  $('quick').innerHTML=['a','b'].map(k=>{
+    const q=S.cars[k].quick||{},box=(f,label,ph)=>`<label>${label}<input id="q-${k}-${f}" type="number" inputmode="decimal" step="any" min="0" data-quick="${f}" data-car-key="${k}" placeholder="${ph}" value="${esc(q[f]??'')}"></label>`;
+    return `<div class="quick"><b><i style="background:var(${CARCOL[k]})"></i><span id="qn-${k}"></span></b>
+      <div class="qgrid">${box('v','Variable $ a mile','0.000')}${box('f','Fixed $ a mile','0.000')}${box('base','Based on miles a year','12000')}</div>
+      <p class="hint" id="qs-${k}"></p>
+      <div class="row"><button type="button" data-fill="${k}">Copy from calculator</button><button type="button" data-clear="${k}">Clear</button></div></div>`}).join('');
+}
+function renderTrip(R){
+  const m=miles(),t=num(S.trip),ok=t>0,cash=v=>'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  $('tripout').innerHTML=['a','b'].map(k=>{
+    const r=R[k],fixed=r.fixed/m,variable=r.total-fixed,age=r.own?0:r.rows.depage;
+    const line=(n,v,cls='')=>`<div class="tl ${cls}"><span>${n}</span><span>${cash(v*t)}</span></div>`;
+    if(!ok)return`<div><div class="who">${esc(name(k))}</div><p class="hint">Enter the miles for your drive.</p></div>`;
+    const parts=r.own?'':line(S.cars[k].type==='ev'?'Charging':'Gas',r.p.fuel,'sm')+line('Depreciation',r.rows.dep||0,'sm')+line('Upkeep',r.p.upkeep,'sm');
+    const fparts=r.own?'':line('Depreciation',age,'sm')+(fixed-age>0?line('Insurance etc.',fixed-age,'sm'):'');
+    return`<div><div class="who">${esc(name(k))}</div><div class="tripbig">${cash(r.total*t)}</div><div class="hint">total for ${t.toLocaleString('en-US')} miles</div>${line('Variable',variable,'head')}${parts}${line('Fixed',fixed,'head')}${fparts}</div>`}).join('');
+}
+function renderAll(){fillBase();renderQuick();$('savedbox').open=!!S.savedOpen;$('editbox').open=!!S.editOpen;$('morebox').open=!!S.moreOpen;$('trip').value=S.trip;$('state').value=S.state;$('miles').value=S.miles;renderEditor();update()}
+
+$('editor').addEventListener('toggle',e=>{if(e.target.dataset.step)OPEN[e.target.dataset.step]=e.target.open},true);
+for(const [id,key] of [['savedbox','savedOpen'],['editbox','editOpen'],['morebox','moreOpen']])
+  $(id).addEventListener('toggle',()=>{const o=$(id).open;if(!!S[key]===o)return;S[key]=o;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}});
+// size the desktop layout to the visible screen, including inside the site's auto-height frame
+function fit(){
+  let h=innerHeight;try{if(window.frameElement)h=parent.innerHeight}catch(e){}
+  h=Math.min(h,screen.availHeight||h);
+  document.documentElement.style.setProperty('--apph',Math.max(520,h-document.querySelector('.app').offsetTop-12)+'px');
+}
+try{if(window.frameElement)parent.addEventListener('resize',fit)}catch(e){}
+fit();
+$('state').innerHTML=Object.entries(STATES).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+$('chips').innerHTML=[8000,12000,15000,20000].map(v=>`<button type="button" data-miles="${v}">${v/1000}k</button>`).join('');
+document.addEventListener('input',e=>{
+  const t=e.target,d=t.dataset,car=S.cars[S.tab];
+  if(t.id==='state'){
+    if(S.state===t.value)return;
+    S.state=t.value;
+    for(const c of Object.values(S.cars)){delete c.price.home;delete c.price.l1;delete c.price.reg;delete c.price.prem}
+    renderEditor();
+  }
+  else if(t.id==='miles')S.miles=t.value;
+  else if(t.id==='trip')S.trip=t.value;
+  else if(d.quick){
+    const c=S.cars[d.carKey];c.quick=c.quick||{};c.quick[d.quick]=t.value;
+    // remember the mileage behind a fixed cost per mile
+    if(d.quick!=='base'&&t.value&&!c.quick.base){c.quick.base=String(miles());$(`q-${d.carKey}-base`).value=c.quick.base}
+  }
+  else if(t.id==='slide'){S.miles=t.value;$('miles').value=t.value}
+  else if(t.id==='unit'){if((S.unit||'kwh')===t.value)return;S.unit=t.value;renderEditor()}
+  else if(d.car==='eff')car.eff[car.type]=car.type==='ev'&&S.unit==='wh'&&num(t.value)!==null?String(+(t.value/10).toFixed(4)):t.value;
+  else if(d.car)car[d.car]=t.value;
+  else if(d.price){if(t.value==='')delete car.price[d.price];else car.price[d.price]=t.value}
+  else if(t.id==='etype'){if(car.sel[car.type]===t.value)return;car.sel[car.type]=t.value;renderEditor()}
+  else if(t.id==='loss'){if(!!car.loss===t.checked)return;car.loss=t.checked;renderEditor();$('loss').focus()}
+  else if(d.loss){car.lossPct=car.lossPct||{};if(t.value==='')delete car.lossPct[d.loss];else car.lossPct[d.loss]=t.value}
+  else if(d.field){const s=lineState(car,d.id);s.f[d.field]=t.value;
+    // remember the mileage behind a sell price, so the slider can move the total
+    if(d.id==='depage'&&['paid','sell','years'].includes(d.field)&&!s.f.base){s.f.base=String(miles());$('f-depage-base').value=s.f.base}if(d.id!=='road'){s.cpm='';const c=$('c-'+d.id);if(c)c.value=''}}
+  else if(d.cpm){const s=lineState(car,d.cpm);s.cpm=t.value;if(d.cpm!=='road'){s.f={};document.querySelectorAll(`[data-field][data-id="${d.cpm}"]`).forEach(x=>x.value='')}}
+  else return;
+  update();
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset,car=S.cars[S.tab];let shown='';
+  if(b.id==='reset'){
+    const old=S;S=fresh();S.state=old.state;S.unit=old.unit;S.savedOpen=old.savedOpen;S.editOpen=old.editOpen;S.moreOpen=old.moreOpen;S.tool=old.tool;
+    for(const k of ['a','b'])if(quickOf(old.cars[k])){const c=old.cars[k];Object.assign(S.cars[k],{type:c.type,name:c.name,quick:c.quick})}
+  }
+  else if(d.tool){S.tool=S.tool===d.tool?'':d.tool;shown=S.tool}
+  else if(d.fill){
+    const c=S.cars[d.fill];c.quick={};const r=compute(c),m=miles();
+    c.quick={v:(r.total-r.fixed/m).toFixed(3),f:(r.fixed/m).toFixed(3),base:String(m)};
+  }
+  else if(d.clear)S.cars[d.clear].quick={};
+  else if(d.miles)S.miles=d.miles;
+  else if(d.view)S.view=d.view;
+  else if(d.tab)S.tab=d.tab;
+  else if(d.add)S.add[d.add]=!S.add[d.add];
+  else if(d.fees){const on=!(S.add.ins&&S.add.reg);S.add.ins=on;S.add.reg=on}
+  else if(d.type){if(car.type!==d.type){
+    // each car keeps its own electric and gas entries; the first switch starts from a copy
+    car.kept=car.kept||{};car.kept[car.type]={lines:car.lines,quick:car.quick};
+    const k=car.kept[d.type],copy=JSON.parse(JSON.stringify(car.lines));delete copy.emis;
+    car.lines=k?k.lines:copy;car.quick=k&&k.quick||{};car.type=d.type}}
+  else if(d.mode)lineState(car,d.id).mode=d.mode;
+  else return;
+  const box=b.parentElement.closest('[id]'),key=Object.entries(d).map(([k,v])=>`[data-${k}="${v}"]`).join('');
+  renderAll();
+  if(e.detail===0&&box&&key){const again=document.querySelector(`#${box.id} ${key}`);if(again)again.focus({preventScroll:true})}
+  if(shown){
+    const res=document.querySelector('.results');
+    if(matchMedia('(min-width:760px)').matches)res.scrollTo({top:res.scrollTop+$('toolbar').getBoundingClientRect().top-res.getBoundingClientRect().top,behavior:'smooth'});
+    else $('toolbar').scrollIntoView({block:'start',behavior:'smooth'});
+  }
+});
+// chart: hover or touch reads both lines, a click sets your miles
+function chartMiles(e){
+  const svg=e.target.closest('#chart svg');if(!svg||!G)return null;
+  const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*G.w;
+  const x=G.x0+(px-G.L)/(G.w-G.L-G.Rm)*(G.xmax-G.x0);
+  return Math.max(Math.max(G.x0,500),Math.min(G.xmax,Math.round(x/500)*500));
+}
+function hover(e){
+  const x=chartMiles(e);
+  if(x===null){$('tip').hidden=true;const c=$('cross');if(c)c.setAttribute('visibility','hidden');return}
+  const c=$('cross');c.setAttribute('x1',G.X(x));c.setAttribute('x2',G.X(x));c.setAttribute('visibility','visible');
+  const tip=$('tip');
+  tip.innerHTML=`<b>${count(x)} miles a year</b>`+['a','b'].map(k=>`<div><i style="background:var(${CARCOL[k]})"></i>${esc(name(k))} <b>${G.fmt(G.at(G.R[k],x))}</b></div>`).join('')+`<div><i style="background:var(--c5)"></i>Average US car <b>${G.fmt(G.at(G.u,x))}</b></div>`;
+  tip.hidden=false;
+  const width=$('figure').clientWidth,pos=G.X(x)/G.w*width;
+  tip.style.left=Math.max(0,Math.min(width-tip.offsetWidth,pos>width/2?pos-tip.offsetWidth-10:pos+10))+'px';
+}
+document.addEventListener('pointermove',hover);
+document.addEventListener('pointerdown',hover);
+$('figure').addEventListener('click',e=>{const x=chartMiles(e);if(x===null)return;S.miles=String(x);$('miles').value=x;update()});
+let lastWidth=0;
+addEventListener('resize',()=>{fit();const w=$('chart').clientWidth,h=chartHeight();if(w!==lastWidth||h!==lastHeight){lastWidth=w;lastHeight=h;update()}});
+function start(saved){
+  let s=saved&&saved.v===3?saved:null;
+  if(!s){try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
+  if(s&&s.v===3&&s.cars){
+    const f=fresh(),car=(k)=>({...f.cars[k],...s.cars[k]});
+    S={...f,...s,add:s.add||{},cars:{a:car('a'),b:car('b')}};
+    if(!STATES[S.state])S.state='us';if(!S.cars[S.tab])S.tab='a';
+    for(const c of Object.values(S.cars)){if(!c.quick)c.quick={};if(num(c.total)>=0&&num(c.total)!==null&&!quickOf(c))c.quick={v:c.total,f:'',base:''};delete c.total}
+  }
+  renderAll();
+  update(); // second pass: size the graph now that its legend and the panels below exist
+  if(document.fonts)document.fonts.ready.then(update);
+}
+window.claude?.hot?.snapshot(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
