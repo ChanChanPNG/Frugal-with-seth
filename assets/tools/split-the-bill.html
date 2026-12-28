@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Split the Bill</title>
+<meta name="claude:search" content="A restaurant bill splitter. Add the people and what was ordered, mark who shared each item, then enter tax and tip to see what each person owes. A dining out, check splitting and tip calculator.">
+<style>
+:root{color-scheme:light;--bg:#f6f4ef;--card:#fff;--ink:#1d1c1a;--mute:#6d6a63;--line:#e3dfd6;--acc:#0f6b57;--on:#fff;--warn:#a3420f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e141c;--card:#17202b;--ink:#eef2f6;--mute:#a0adba;--line:#2c3947;--acc:#5fc7ab;--on:#08231c;--warn:#f0a070}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e141c;--card:#17202b;--ink:#eef2f6;--mute:#a0adba;--line:#2c3947;--acc:#5fc7ab;--on:#08231c;--warn:#f0a070}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 14px 48px}
+h1{font-size:1.6rem;margin:0 0 14px}h2{font-size:1rem;margin:0 0 10px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+textarea{resize:vertical}
+input,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 10px;width:100%;min-width:0}
+button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:7px 13px;cursor:pointer}
+button[aria-pressed=true],button.main{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600}
+.row{display:flex;gap:8px;align-items:center}.wrap{display:flex;flex-wrap:wrap;gap:6px}
+.item{border-top:1px solid var(--line);padding:10px 0}.item:first-child{border-top:0;padding-top:0}
+.item .row{margin-bottom:8px}.price{max-width:110px}
+.mute{color:var(--mute);font-size:.9rem}.warn{color:var(--warn);font-size:.9rem;margin:6px 0 0}
+label{display:block;margin-bottom:10px}
+.who{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:9px 0}
+.who b{font-variant-numeric:tabular-nums;font-size:1.2rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Split the Bill</h1>
+<section>
+<h2>Who's eating?</h2>
+<div class="wrap" id="people" style="margin-bottom:10px"></div>
+<form class="row" id="addPerson"><textarea id="name" rows="2" placeholder="Type a name or paste a list" aria-label="Names, separated by commas or new lines" autocomplete="off"></textarea><button class="main">Add</button></form>
+<p class="mute" style="margin:8px 0">Separate names with commas or new lines. They stay saved for your next bill.</p>
+<button type="button" id="clearNames">Clear all names</button>
+</section>
+<section>
+<h2>What did you order?</h2>
+<p class="mute">Tap names to mark who shared each item.</p>
+<div id="items"></div>
+<button id="addItem" style="margin-top:6px">+ Add item</button>
+</section>
+<section>
+<h2>Tax and tip</h2>
+<label>Tax from the receipt ($)<input id="tax" inputmode="decimal" placeholder="0.00"></label>
+<div class="mute">Tip (on food and drinks, before tax)</div>
+<div class="wrap" id="tips" style="margin:6px 0 8px"></div>
+<label>Custom tip %<input id="tip" inputmode="decimal"></label>
+</section>
+<section aria-live="polite">
+<h2>Who owes what</h2>
+<div id="out"></div>
+<div class="row" style="margin-top:10px"><button class="main" id="copy">Copy summary</button><button id="reset">New bill</button></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const fresh=()=>({people:["Me"],items:[{n:"",p:"",w:["Me"]}],tax:"",tip:"18"});
+let S,summary="";
+function load(d){
+  let saved;try{saved=JSON.parse(localStorage.getItem("split"))}catch(e){}
+  S=d&&d.people?d:saved&&saved.people?saved:fresh();
+  draw();
+}
+function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
+const num=v=>{const x=parseFloat(String(v).replace(/[$,%\s]/g,""));return x>0?x:0};
+const money=c=>"$"+(c/100).toFixed(2);
+// split whole cents by weight so the shares always add up to the total
+function share(total,weights){
+  const sum=weights.reduce((a,b)=>a+b,0);
+  if(!sum)return weights.map(()=>0);
+  const raw=weights.map(w=>total*w/sum),out=raw.map(Math.floor);
+  let left=total-out.reduce((a,b)=>a+b,0);
+  raw.map((r,i)=>[r-out[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(left>0){out[i]++;left--}});
+  return out;
+}
+function draw(){
+  $("people").replaceChildren(...S.people.map(p=>el("button",{type:"button",textContent:p+" ×",ariaLabel:"Remove "+p,onclick:()=>{
+    S.people=S.people.filter(x=>x!==p);S.items.forEach(i=>i.w=i.w.filter(x=>x!==p));draw()}})));
+  $("items").replaceChildren(...S.items.map((it,k)=>{
+    const chips=el("div",{className:"wrap"},...S.people.map(p=>{
+      const b=el("button",{type:"button",textContent:p,onclick:()=>{
+        it.w=it.w.includes(p)?it.w.filter(x=>x!==p):[...it.w,p];b.ariaPressed=it.w.includes(p);calc()}});
+      b.ariaPressed=it.w.includes(p);return b}));
+    if(S.people.length>1)chips.append(el("button",{type:"button",textContent:"Everyone",onclick:()=>{it.w=[...S.people];draw()}}));
+    return el("div",{className:"item"},el("div",{className:"row"},
+      el("input",{value:it.n,placeholder:"Item "+(k+1),ariaLabel:"Item name",oninput:e=>{it.n=e.target.value;calc()}}),
+      el("input",{value:it.p,className:"price",placeholder:"$0.00",inputMode:"decimal",ariaLabel:"Price",oninput:e=>{it.p=e.target.value;calc()}}),
+      el("button",{type:"button",textContent:"×",ariaLabel:"Remove item",onclick:()=>{S.items.splice(k,1);draw()}})),chips)}));
+  $("tax").value=S.tax;$("tip").value=S.tip;calc();
+}
+function calc(){
+  try{localStorage.setItem("split",JSON.stringify(S))}catch(e){}
+  $("tips").replaceChildren(...["0","15","18","20","25"].map(t=>{
+    const b=el("button",{type:"button",textContent:t+"%",onclick:()=>{S.tip=t;$("tip").value=t;calc()}});
+    b.ariaPressed=S.tip===t;return b}));
+  const food=S.people.map(()=>0);let lost=0;
+  S.items.forEach(it=>{
+    const c=Math.round(num(it.p)*100),who=S.people.map(p=>it.w.includes(p)?1:0);
+    if(!who.includes(1)){lost+=c;return}
+    share(c,who).forEach((v,i)=>food[i]+=v)});
+  const sub=food.reduce((a,b)=>a+b,0);
+  const tax=share(sub?Math.round(num(S.tax)*100):0,food);
+  const tip=share(Math.round(sub*num(S.tip)/100),food);
+  const totals=food.map((f,i)=>f+tax[i]+tip[i]),all=totals.reduce((a,b)=>a+b,0);
+  const out=$("out");
+  if(!sub){out.replaceChildren(el("p",{className:"mute",textContent:"Add a price to see each person's share."}));summary=""}
+  else{
+    out.replaceChildren(...S.people.map((p,i)=>el("div",{className:"who"},
+      el("div",{},p,el("div",{className:"mute",textContent:`${money(food[i])} food + ${money(tax[i])} tax + ${money(tip[i])} tip`})),
+      el("b",{textContent:money(totals[i])}))),
+      el("div",{className:"who"},el("span",{textContent:"Total"}),el("b",{textContent:money(all)})));
+    summary=S.people.map((p,i)=>p+": "+money(totals[i])).join("\n")+"\nTotal: "+money(all);
+  }
+  if(lost)out.append(el("p",{className:"warn",textContent:money(lost)+" isn't assigned to anyone yet, so it's left out."}));
+}
+$("addPerson").onsubmit=e=>{
+  e.preventDefault();
+  const names=$("name").value.split(/[\n,;]+/).map(n=>n.replace(/^\s*(\d+[.)]|[-*•])\s*/,"").trim()).filter(Boolean);
+  if(!names.length)return;
+  names.forEach(n=>{if(!S.people.some(p=>p.toLowerCase()===n.toLowerCase()))S.people.push(n)});
+  $("name").value="";
+  S.items.forEach(i=>{if(!num(i.p)&&!i.n)i.w=[...S.people]});draw();
+};
+$("name").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("addPerson").requestSubmit()}};
+$("clearNames").onclick=()=>{S.people=[];S.items.forEach(i=>i.w=[]);draw()};
+$("addItem").onclick=()=>{S.items.push({n:"",p:"",w:[]});draw()};
+$("tax").oninput=e=>{S.tax=e.target.value;calc()};
+$("tip").oninput=e=>{S.tip=e.target.value;calc()};
+$("copy").onclick=async e=>{
+  if(!summary)return;
+  try{await navigator.clipboard.writeText(summary);e.target.textContent="Copied!"}catch(x){e.target.textContent="Couldn't copy"}
+  setTimeout(()=>e.target.textContent="Copy summary",1500);
+};
+$("reset").onclick=()=>{S={...fresh(),people:S.people,items:[{n:"",p:"",w:[...S.people]}]};draw()};
+window.claude?.hot?.snapshot(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(load):load(window.claude?.hot?.data);
+</script>
+</body>
+</html>
