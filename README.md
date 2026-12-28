@@ -29,7 +29,8 @@ The GHL newsletter iframe uses form ID `gMBdgS7zAOevqR2bqvjG` and loads GoHighLe
 ## Imagery
 
 - Seth's own photos are in `assets/photos/` (cropped and compressed for the web), plus `assets/seth-japan.jpg`.
-- The homepage hero is `assets/photos/seth-coast.jpg`, set in `styles.css` (desktop and small-screen rules) and preloaded in `index.html`.
+- The homepage hero is `assets/photos/seth-coast.webp`, set in `styles.css` (desktop and small-screen rules) and preloaded in `index.html`.
+- Pages load the `.webp` copies of photos, previews, and the Wayfinder logo, plus `assets/logo-small.png`. The `.jpg`/`.png` originals are kept as sources, so make a new `.webp` whenever you change one. Images are cached for a day.
 - Both supplied logos are local in `/assets`.
 
 ## Launch checklist
@@ -55,5 +56,7 @@ To add an article:
 2. Replace the title (in `<title>`, the `og:title` tag and the `<h1>`), the description tags, the category, date and reading time, and the article body.
 3. Put photos in `assets/articles/` and point the cover and any inline images at them. Delete the cover `<img>` if the article has none.
 4. In `articles/index.html`, copy the commented article card template to just above it (newest first), fill it in, and delete the "articles-empty" block once the first article is listed.
+
+The Articles links are hidden from the menu and footer until the first article is ready. When it is, put `<a class="" href="/articles">Articles</a>` back in the menu (after Tools) and `<a href="/articles">Articles</a>` back in the footer's Explore list on every page. The template still has both.
 
 `templates/` is listed in `.vercelignore`, so the template is never published.

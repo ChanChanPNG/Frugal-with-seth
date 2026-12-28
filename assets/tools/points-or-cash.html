@@ -23,6 +23,8 @@ main{max-width:460px;margin:0 auto;border-radius:16px;overflow:hidden;background
 header{display:flex;justify-content:space-between;align-items:center;gap:12px}
 h1{font:700 34px/1 "Barlow Condensed","Arial Narrow",sans-serif;margin:0}
 button{font:500 14px Barlow,system-ui,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
+.sample{margin:14px 0 0;padding:8px 12px;border:1px dashed var(--accent);border-radius:8px;font-size:15px}
+[hidden]{display:none}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
 label{display:block;font-size:14px;font-weight:500;color:var(--mute);margin-bottom:4px}
 .fields>div{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
@@ -34,6 +36,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline
 </style>
 <div class="in">
   <header><h1>Points or cash?</h1><button id="clear" type="button">Clear</button></header>
+  <p class="sample" id="sample" hidden>These are sample numbers. Type over them with your own.</p>
   <div class="fields">
     <div><label for="cash">Actual flight price ($)</label><input id="cash" type="text" inputmode="decimal"></div>
     <div><label for="equiv">Cash equivalent ($)</label><input id="equiv" type="text" inputmode="decimal" placeholder="Similar flight"></div>
@@ -85,6 +88,7 @@ const up=v=>Math.ceil(v/1000-1e-9)*1000;
 
 function calc(){
   const cash=num("cash"),equiv=num("equiv"),need=num("points"),fees=num("fees"),bonus=num("bonus"),base=num("base");
+  $("sample").hidden=ratio!=="1:1"||ids.some(k=>$(k).value!==EXAMPLE[k]);
   const v=$("verdict");
   const both=cash&&equiv,price=both?Math.min(cash,equiv):cash||equiv;
   document.querySelectorAll("#ratio button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.r===ratio));
