@@ -61,6 +61,15 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent)}
 .verdict{margin-top:14px;border-radius:10px;padding:12px 14px;background:var(--good-soft);color:var(--good);font:800 19px/1.25 var(--display)}
 .fees{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;margin-top:10px}
 .fees button{font-size:13px;padding:4px 10px}
+button.main{background:var(--accent-soft);border-color:var(--accent)}
+.s9 label{margin-top:12px}
+.s9 .loadlabel{margin-top:18px}
+#undoload[hidden]{display:none}
+textarea{font:13px/1.4 var(--body);color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;resize:vertical;margin-bottom:8px;tab-size:50}
+.savemsg{margin-top:10px;font-size:13px;font-weight:600;color:var(--good);overflow-wrap:anywhere}
+.savemsg:empty{display:none}
+.savemsg.no{color:var(--ink)}
+#undoload{margin-top:8px;font-size:13px;padding:4px 10px}
 .barrow{margin-bottom:10px}
 .bar{display:flex;gap:2px;height:18px;border-radius:4px;overflow:hidden;background:var(--paper)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--muted);font-size:13px}
@@ -96,10 +105,6 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent)}
 .check{flex-direction:row;align-items:center;gap:8px;margin:12px 0 8px;font-size:14px;color:var(--ink)}
 input[type=checkbox]{width:18px;height:18px;flex:none;padding:0;margin:0;accent-color:var(--accent)}
 .check+.set{margin-bottom:8px}
-.quick{border-top:1px solid var(--line);padding:12px 0 4px;margin-top:12px}
-.quick b i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
-.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:8px 0}
-.quick .hint{margin-bottom:8px}
 .triplabel{max-width:320px;margin-bottom:14px}
 .tripbig{font:800 clamp(24px,7vw,40px)/1.15 var(--display);overflow-wrap:anywhere}
 .tl{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -136,7 +141,7 @@ summary{cursor:pointer;font-weight:700;color:var(--ink);margin-bottom:8px}
 /* phones: one column, columns dissolve so sections keep their reading order */
 .app{display:flex;flex-direction:column}
 .col,.results{display:contents}
-.s1{order:1}.s3{order:2}.s7{order:3}.s2{order:4}.s4{order:5}.toolbar{order:6}.s5{order:7}.s6{order:8}.s8{order:9}
+.s1{order:1}.s3{order:2}.s7{order:3}.s4{order:5}.toolbar{order:6}.s5{order:7}.s6{order:8}.s8{order:9}.s9{order:10}
 .fold summary{display:flex;align-items:center;gap:10px;margin:0;list-style:none;font:600 18px/1.2 var(--display)}
 .fold summary::-webkit-details-marker{display:none}
 .fold summary::after{content:"+";margin-left:auto;font-size:24px;color:var(--accent)}
@@ -194,10 +199,15 @@ summary{cursor:pointer;font-weight:700;color:var(--ink);margin-bottom:8px}
     <div class="tabs" id="tabs"></div>
     <div id="editor"></div>
   </details>
-  <details class="panel fold s2" id="savedbox">
-    <summary><span class="ttl">Your saved numbers<small id="savedsum"></small></span></summary>
-    <p class="hint">Already know what a mile costs you? Type it once. It's saved in this browser and replaces the detailed settings for that car.</p>
-    <div id="quick"></div>
+  <details class="panel fold s9" id="savebox">
+    <summary><span class="ttl">Save it for later<small>Copy your numbers to a sheet or doc</small></span></summary>
+    <p class="hint">This short list is all it takes to get the same costs back. It's plain text, and it only goes where you paste it.</p>
+    <label>Your numbers<textarea id="savetext" rows="8" wrap="off" readonly spellcheck="false"></textarea></label>
+    <button type="button" id="copybtn" class="main">Copy</button> <span class="hint">or select the list and copy it yourself</span>
+    <label class="loadlabel">Load a saved list<textarea id="pastetext" rows="2" wrap="off" spellcheck="false" autocomplete="off" placeholder="Paste it here"></textarea></label>
+    <button type="button" id="loadbtn">Load</button>
+    <p class="savemsg" id="savemsg" role="status"></p>
+    <button type="button" id="undoload" hidden>Undo</button>
   </details>
   </div>
   <div class="col col-out">
@@ -282,11 +292,11 @@ const LINES=[
  {id:'evfee',n:'EV yearly fee',fixed:true,only:'ev',f:[['yr','Per year ($)']],calc:v=>v.yr},
  {id:'emis',n:'Emissions test',fixed:true,f:[['yr','Per year ($)']],calc:v=>v.yr}
 ];
-const GROUPS=[['dep','Depreciation','--c1'],['fuel','Charging or gas','--c2'],['upkeep','Upkeep and road charge','--c3'],['fixed','Fixed costs','--c4'],['own','Your saved variable cost','--c5']];
+const GROUPS=[['dep','Depreciation','--c1'],['fuel','Charging or gas','--c2'],['upkeep','Upkeep and road charge','--c3'],['fixed','Fixed costs','--c4']];
 const CARCOL={a:'--c1',b:'--c2'};
 const KEY='fws-cost-per-mile-v3';
 
-const newCar=(name,type)=>({name,type,eff:{ev:'30',gas:'24'},sel:{ev:'home',gas:'reg'},price:{},quick:{},lines:{}});
+const newCar=(name,type)=>({name,type,eff:{ev:'30',gas:'24'},sel:{ev:'home',gas:'reg'},price:{},lines:{}});
 const fresh=()=>({v:3,trip:'100',state:'us',miles:'12000',tab:'a',view:'mile',add:{},cars:{a:newCar('','ev'),b:newCar('','gas')}});
 let S=fresh();
 const $=id=>document.getElementById(id);
@@ -360,12 +370,6 @@ function lineValue(car,L){
 function price(car,id){const p=num(car.price[id]);return p!==null&&p>=0?p:energy(car.type).find(o=>o[0]===id)[2]}
 const EFF={ev:30,gas:24};
 const badEff=car=>!(num(car.eff[car.type])>0);
-// your own variable and fixed cost per mile, if saved; fixed is held as a yearly bill
-function quickOf(car){
-  const q=car.quick||{},v=num(q.v),f=num(q.f),b=num(q.base);
-  if(!(v>=0&&v!==null)&&!(f>=0&&f!==null))return null;
-  return{v:v>0?v:0,f:f>0?f:0,base:b>=100?b:miles()};
-}
 // percent of the power you pay for that never reaches the battery
 const LOSS={l1:15,home:10,l2:10,fastoff:5,fastpeak:5,tesla:5,free:0};
 function lossPct(car,id){const v=num(car.lossPct&&car.lossPct[id]);return v===null?LOSS[id]:Math.min(Math.max(v,0),50)}
@@ -380,11 +384,7 @@ const roadRate=car=>car.type==='ev'?lineValue(car,LINES.find(L=>L.id==='road')):
 const yearly=(r,x)=>r.rate*x+r.fixed+(r.dep?r.dep(x):0)+(r.road?Math.min(r.road*x,r.cap):0);
 // rate = variable $ a mile without the road charge, road = per-mile charge up to cap, fixed = $ a year
 function compute(car,energyId){
-  const q=quickOf(car),p={dep:0,fuel:0,upkeep:0,fixed:0,own:0},rows={},m=miles();
-  if(q){
-    const fixed=q.f*q.base;p.own=q.v;p.fixed=fixed/m;
-    return{p,rows,rate:q.v,road:0,cap:Infinity,fixed,total:q.v+fixed/m,own:true};
-  }
+  const p={dep:0,fuel:0,upkeep:0,fixed:0},rows={},m=miles();
   let rate=rows.fuel=p.fuel=fuelCost(car,energyId||car.sel[car.type]),fixed=0;
   const road=roadRate(car),cap=roadCap(car);
   const d=depParts(car);
@@ -397,7 +397,7 @@ function compute(car,energyId){
       const y=lineValue(car,L);fixed+=y;rows[L.id]=y/m;p[L.g||'fixed']+=y/m;
     }else{const v=lineValue(car,L);rate+=v;rows[L.id]=v;p[L.g]+=v}
   }
-  const r={p,rows,rate,road,cap,fixed,dep:d.perMile,own:false};r.total=yearly(r,m)/m;return r;
+  const r={p,rows,rate,road,cap,fixed,dep:d.perMile};r.total=yearly(r,m)/m;return r;
 }
 function note(car,id){
   return {dep:'AAA: about $0.084 a mile up to 15,000 a year, $0.097 past that',depage:'AAA new car average, about $3,165 a year before miles',tires:'Estimate: $900 set every 45,000 miles',maint:'Estimated share of AAA upkeep figure',reserve:'Estimated share of AAA upkeep figure',
@@ -520,22 +520,15 @@ function update(){
   for(const x of ['a','b']){$('tn-'+x).textContent=name(x);$('tp-'+x).textContent=money(R[x].total)+' a mile'}
   $('milesnote').hidden=num(S.miles)>=100;
   const cur=R[S.tab];
-  $('sum-miles').textContent=cur.own?'Using your saved numbers':money(cur.total-cur.fixed/m)+' a mile';
-  $('sum-year').textContent=cur.own?'Using your saved numbers':dollars(cur.fixed)+' a year';
+  $('sum-miles').textContent=money(cur.total-cur.fixed/m)+' a mile';
+  $('sum-year').textContent=dollars(cur.fixed)+' a year';
   $('answer').innerHTML=['a','b'].map(k=>`<div><div class="who">${esc(name(k))}</div><div class="big">${money(R[k].total)}</div><div class="hint">per mile</div><div class="hint">${dollars(R[k].total*m/12)} a month, ${dollars(R[k].total*m)} a year</div>${R[k].fixed?`<div class="hint">${money(R[k].total-R[k].fixed/m)} variable + ${money(R[k].fixed/m)} fixed</div>`:''}</div>`).join('');
   const d=R.b.total-R.a.total;
   $('verdict').textContent=Math.abs(d)<.0005?'Dead even. Both cost the same per mile.':`${name(d>0?'a':'b')} saves ${money(Math.abs(d))} a mile, or ${dollars(Math.abs(d)*m)} a year at ${count(m)} miles.`;
 
-  for(const x of ['a','b']){
-    const q=quickOf(S.cars[x]);$('qn-'+x).textContent=name(x);
-    $('qs-'+x).textContent=q?`In use: ${money(q.v)} variable + ${money(q.f)} fixed (${dollars(q.f*q.base)} a year).${num(S.cars[x].quick.f)===null?' Fixed is blank, so it counts as $0.':num(S.cars[x].quick.v)===null?' Variable is blank, so it counts as $0.':''}`:'Blank, so the calculator below is used.';
-  }
   const fees=!!(S.add.ins&&S.add.reg),some=S.add.ins||S.add.reg;
-  $('fees').hidden=R.a.own&&R.b.own;$('fees').style.display=R.a.own&&R.b.own?'none':'';
   $('feesnote').textContent=fees?'Includes insurance and registration.':some?`${S.add.ins?'Registration is':'Insurance is'} not counted yet.`:'Insurance and registration are not counted yet.';
   $('feesbtn').textContent=fees?'Leave them out':some?'Add it':'Add them';
-  const used=['a','b'].filter(k=>quickOf(S.cars[k])).map(name);
-  $('savedsum').textContent=used.length?`In use for ${used.join(' and ')}`:'Not in use. Open to type your own';
   $('editsum').textContent='Mileage, fuel, insurance, and more for both cars';
   for(const t of ['drive','split','table']){
     $('tool-'+t).classList.toggle('off',S.tool!==t);
@@ -549,7 +542,6 @@ function update(){
   $('mcars').innerHTML=['a','b'].map(k=>`<button type="button" data-tab="${k}" aria-pressed="${k===S.tab}">${esc(name(k))}</button>`).join('');
   $('mtable').innerHTML='<tr><th>Miles</th><th>Deprec.</th><th>Upkeep</th><th>Fuel</th><th>Fees</th><th>Total</th></tr>'+[1000,3000,5000,10000,15000,20000,25000].map(x=>{
     const total=yearly(r,x)/x;
-    if(r.own)return`<tr><td>${x/1000}k</td><td>—</td><td>—</td><td>—</td><td>—</td><td>${money(total)}</td></tr>`;
     const age=r.rows.depage*m,dep=(age+r.dep(x))/x;
     const fuel=r.rows.fuel,fees=(r.fixed-age)/x;
     return`<tr><td>${x/1000}k</td><td>${money(dep)}</td><td>${money(total-dep-fuel-fees)}</td><td>${money(fuel)}</td><td>${money(fees)}</td><td><b>${money(total)}</b></td></tr>`}).join('');
@@ -559,7 +551,6 @@ function update(){
   $('legend').innerHTML=GROUPS.filter(([g])=>R.a.p[g]>0||R.b.p[g]>0).map(([g,n,c])=>`<span><i style="background:var(${c})"></i>${n}</span>`).join('');
 
   const k=S.tab,car=S.cars[k];
-  $('detail').className=quickOf(car)?'off':'';
   const sel=car.sel[car.type],fuel=fuelCost(car,sel);
   $('fuel-out').textContent=money(fuel);
   const warn=[];
@@ -589,6 +580,7 @@ function update(){
   renderTable(R);
   document.querySelectorAll('[data-miles]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.miles===String(S.miles)));
   document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===S.view));
+  $('savetext').value=saveText();
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 }
 function renderTable(R){
@@ -601,7 +593,7 @@ function renderTable(R){
   let h=`<tr><th>Cost per mile</th><th>${esc(name('a'))}</th><th>${esc(name('b'))}</th></tr>`;
   h+=head('Variable costs')+row('Charging or gas',cell('fuel'));
   h+=used.filter(L=>!L.fixed&&(L.id!=='road'||R.a.rows.road||R.b.rows.road)).map(L=>row(L.n,cell(L.id))).join('');
-  h+=row('Variable per mile',r=>money(r.own?r.rate:r.total-r.fixed/m),'subtotal');
+  h+=row('Variable per mile',r=>money(r.total-r.fixed/m),'subtotal');
   h+=head('Fixed costs');
   h+=added.length?added.map(L=>row(L.n,cell(L.id))).join('')+row('Fixed per mile',r=>money(r.fixed/m),'subtotal'):'<tr><td colspan="3" class="hint" style="text-align:left">None added</td></tr>';
   h+=row('Total per mile',r=>money(r.total),'total')+row('Total per year',r=>dollars(r.total*m),'total');
@@ -609,28 +601,20 @@ function renderTable(R){
 }
 // entries saved before the mileage box existed get the current mileage
 function fillBase(){for(const c of Object.values(S.cars)){const f=c.lines.depage&&c.lines.depage.f;if(f&&f.paid&&!f.base)f.base=String(miles())}}
-function renderQuick(){
-  $('quick').innerHTML=['a','b'].map(k=>{
-    const q=S.cars[k].quick||{},box=(f,label,ph)=>`<label>${label}<input id="q-${k}-${f}" type="number" inputmode="decimal" step="any" min="0" data-quick="${f}" data-car-key="${k}" placeholder="${ph}" value="${esc(q[f]??'')}"></label>`;
-    return `<div class="quick"><b><i style="background:var(${CARCOL[k]})"></i><span id="qn-${k}"></span></b>
-      <div class="qgrid">${box('v','Variable $ a mile','0.000')}${box('f','Fixed $ a mile','0.000')}${box('base','Based on miles a year','12000')}</div>
-      <p class="hint" id="qs-${k}"></p>
-      <div class="row"><button type="button" data-fill="${k}">Copy from calculator</button><button type="button" data-clear="${k}">Clear</button></div></div>`}).join('');
-}
 function renderTrip(R){
   const m=miles(),t=num(S.trip),ok=t>0,cash=v=>'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   $('tripout').innerHTML=['a','b'].map(k=>{
-    const r=R[k],fixed=r.fixed/m,variable=r.total-fixed,age=r.own?0:r.rows.depage;
+    const r=R[k],fixed=r.fixed/m,variable=r.total-fixed,age=r.rows.depage;
     const line=(n,v,cls='')=>`<div class="tl ${cls}"><span>${n}</span><span>${cash(v*t)}</span></div>`;
     if(!ok)return`<div><div class="who">${esc(name(k))}</div><p class="hint">Enter the miles for your drive.</p></div>`;
-    const parts=r.own?'':line(S.cars[k].type==='ev'?'Charging':'Gas',r.p.fuel,'sm')+line('Depreciation',r.rows.dep||0,'sm')+line('Upkeep',r.p.upkeep,'sm');
-    const fparts=r.own?'':line('Depreciation',age,'sm')+(fixed-age>0?line('Insurance etc.',fixed-age,'sm'):'');
+    const parts=line(S.cars[k].type==='ev'?'Charging':'Gas',r.p.fuel,'sm')+line('Depreciation',r.rows.dep||0,'sm')+line('Upkeep',r.p.upkeep,'sm');
+    const fparts=line('Depreciation',age,'sm')+(fixed-age>0?line('Insurance etc.',fixed-age,'sm'):'');
     return`<div><div class="who">${esc(name(k))}</div><div class="tripbig">${cash(r.total*t)}</div><div class="hint">total for ${t.toLocaleString('en-US')} miles</div>${line('Variable',variable,'head')}${parts}${line('Fixed',fixed,'head')}${fparts}</div>`}).join('');
 }
-function renderAll(){fillBase();renderQuick();$('savedbox').open=!!S.savedOpen;$('editbox').open=!!S.editOpen;$('morebox').open=!!S.moreOpen;$('trip').value=S.trip;$('state').value=S.state;$('miles').value=S.miles;renderEditor();update()}
+function renderAll(){fillBase();$('editbox').open=!!S.editOpen;$('morebox').open=!!S.moreOpen;$('trip').value=S.trip;$('state').value=S.state;$('miles').value=S.miles;renderEditor();update()}
 
 $('editor').addEventListener('toggle',e=>{if(e.target.dataset.step)OPEN[e.target.dataset.step]=e.target.open},true);
-for(const [id,key] of [['savedbox','savedOpen'],['editbox','editOpen'],['morebox','moreOpen']])
+for(const [id,key] of [['editbox','editOpen'],['morebox','moreOpen']])
   $(id).addEventListener('toggle',()=>{const o=$(id).open;if(!!S[key]===o)return;S[key]=o;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}});
 // size the desktop layout to the visible screen, including inside the site's auto-height frame
 function fit(){
@@ -652,11 +636,6 @@ document.addEventListener('input',e=>{
   }
   else if(t.id==='miles')S.miles=t.value;
   else if(t.id==='trip')S.trip=t.value;
-  else if(d.quick){
-    const c=S.cars[d.carKey];c.quick=c.quick||{};c.quick[d.quick]=t.value;
-    // remember the mileage behind a fixed cost per mile
-    if(d.quick!=='base'&&t.value&&!c.quick.base){c.quick.base=String(miles());$(`q-${d.carKey}-base`).value=c.quick.base}
-  }
   else if(t.id==='slide'){S.miles=t.value;$('miles').value=t.value}
   else if(t.id==='unit'){if((S.unit||'kwh')===t.value)return;S.unit=t.value;renderEditor()}
   else if(d.car==='eff')car.eff[car.type]=car.type==='ev'&&S.unit==='wh'&&num(t.value)!==null?String(+(t.value/10).toFixed(4)):t.value;
@@ -675,15 +654,9 @@ document.addEventListener('input',e=>{
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset,car=S.cars[S.tab];let shown='';
   if(b.id==='reset'){
-    const old=S;S=fresh();S.state=old.state;S.unit=old.unit;S.savedOpen=old.savedOpen;S.editOpen=old.editOpen;S.moreOpen=old.moreOpen;S.tool=old.tool;
-    for(const k of ['a','b'])if(quickOf(old.cars[k])){const c=old.cars[k];Object.assign(S.cars[k],{type:c.type,name:c.name,quick:c.quick})}
+    const old=S;S=fresh();S.state=old.state;S.unit=old.unit;S.editOpen=old.editOpen;S.moreOpen=old.moreOpen;S.tool=old.tool;
   }
   else if(d.tool){S.tool=S.tool===d.tool?'':d.tool;shown=S.tool}
-  else if(d.fill){
-    const c=S.cars[d.fill];c.quick={};const r=compute(c),m=miles();
-    c.quick={v:(r.total-r.fixed/m).toFixed(3),f:(r.fixed/m).toFixed(3),base:String(m)};
-  }
-  else if(d.clear)S.cars[d.clear].quick={};
   else if(d.miles)S.miles=d.miles;
   else if(d.view)S.view=d.view;
   else if(d.tab)S.tab=d.tab;
@@ -691,9 +664,9 @@ document.addEventListener('click',e=>{
   else if(d.fees){const on=!(S.add.ins&&S.add.reg);S.add.ins=on;S.add.reg=on}
   else if(d.type){if(car.type!==d.type){
     // each car keeps its own electric and gas entries; the first switch starts from a copy
-    car.kept=car.kept||{};car.kept[car.type]={lines:car.lines,quick:car.quick};
+    car.kept=car.kept||{};car.kept[car.type]={lines:car.lines};
     const k=car.kept[d.type],copy=JSON.parse(JSON.stringify(car.lines));delete copy.emis;
-    car.lines=k?k.lines:copy;car.quick=k&&k.quick||{};car.type=d.type}}
+    car.lines=k?k.lines:copy;car.type=d.type}}
   else if(d.mode)lineState(car,d.id).mode=d.mode;
   else return;
   const box=b.parentElement.closest('[id]'),key=Object.entries(d).map(([k,v])=>`[data-${k}="${v}"]`).join('');
@@ -725,6 +698,111 @@ function hover(e){
 document.addEventListener('pointermove',hover);
 document.addEventListener('pointerdown',hover);
 $('figure').addEventListener('click',e=>{const x=chartMiles(e);if(x===null)return;S.miles=String(x);$('miles').value=x;update()});
+// ---- save as a short plain list, load it back ----
+// Only what the costs depend on is listed. Anything missing goes back to the average.
+const plain=x=>num(String(x).replace(/[$,%\s]/g,''));
+const SAVEHEAD='Cost per mile',SAVETOTAL='Total $ a mile';
+const FIELDS={dep:{cpm:'Mileage depreciation, $ a mile'},depage:{paid:'Paid, or worth today',sell:'Will sell for',years:'Years owned',base:'Miles a year for that sell price',yr:'Age depreciation, $ a year'},
+  tires:{set:'Set of tires',life:'Miles tires last',cpm:'Tires, $ a mile'},maint:{cost:'Cost per service',every:'Miles between services',cpm:'Maintenance, $ a mile'},
+  reserve:{save:'Repair fund amount',every:'Repair fund, per how many miles',cpm:'Repair fund, $ a mile'},road:{cap:'Road charge, yearly max',cpm:'Road charge, $ a mile'},
+  ins:{mo:'Insurance, $ a month'},reg:{yr:'Registration and taxes, $ a year'},evfee:{yr:'EV fee, $ a year'},emis:{yr:'Emissions test, $ a year'}};
+const fuelName=(car,id)=>id==='reg'?'Regular':energy(car.type).find(o=>o[0]===id)[1];
+const okNum=v=>{const x=num(v);return x!==null&&x>=0?v:undefined};
+// the average price in a given state, without switching the calculator to it
+function priceIn(st,car,id){const keep=S;S=st;try{return energy(car.type).find(o=>o[0]===id)[2]}finally{S=keep}}
+// each row: label, read(car) for the copy (undefined = nothing to list), write(car, text, state) for the paste
+function saveRows(){
+  const R=[
+    {l:'State',g:1,r:()=>(STATES[S.state]||STATES.us)[0],w:(c,v,st)=>{const k=Object.keys(STATES).find(k=>[k,STATES[k][0]].some(x=>x.toLowerCase()===v.toLowerCase()));if(!k)return false;st.state=k}},
+    {l:'Miles a year',g:1,n:1,r:()=>miles(),w:(c,v,st)=>{st.miles=v}},
+    {l:'Drive length, miles',g:1,n:1,r:()=>S.trip==='100'?undefined:okNum(S.trip),w:(c,v,st)=>{st.trip=v}},
+    {l:'Type',r:c=>c.type==='ev'?'Electric':'Gas',w:(c,v)=>{const t=/^e/i.test(v)?'ev':/^g/i.test(v)?'gas':'';if(!t)return false;c.type=t}},
+    {l:'kWh per 100 miles, or mpg',n:1,r:c=>badEff(c)?EFF[c.type]:c.eff[c.type],w:(c,v)=>{c.eff[c.type]=v}},
+    {l:'Fuel',r:c=>fuelName(c,c.sel[c.type]),w:(c,v)=>{const o=energy(c.type).find(o=>fuelName(c,o[0]).toLowerCase()===v.toLowerCase());if(!o)return false;c.sel[c.type]=o[0]}},
+    {l:'Price per kWh or gallon',n:1,r:c=>okNum(c.price[c.sel[c.type]])??price(c,c.sel[c.type]),w:(c,v,st)=>{const id=c.sel[c.type];if(num(v)!==priceIn(st,c,id))c.price[id]=v}},
+    {l:'Charging loss %',only:'ev',n:1,r:c=>c.loss?lossPct(c,c.sel.ev):undefined,w:(c,v)=>{c.loss=true;c.lossPct={[c.sel.ev]:v}}}
+  ];
+  for(const L of LINES){
+    const opt=L.fixed&&!L.always,s=c=>lineState(c,L.id);
+    for(const [f,l] of Object.entries(FIELDS[L.id])){
+      const get=c=>okNum(f==='cpm'?s(c).cpm:s(c).f[f]);
+      R.push({l,only:L.only,n:1,avg:opt,
+        // optional costs are listed once added, as a number or the word average
+        r:c=>opt?S.add[L.id]?s(c).mode==='mine'?get(c)??'average':'average':undefined:s(c).mode==='mine'?get(c):undefined,
+        w:(c,v,st)=>{
+          if(opt)st.add[L.id]=true;
+          if(v==='average'){s(c).mode='avg';return}
+          s(c).mode='mine';if(f==='cpm')s(c).cpm=v;else s(c).f[f]=v}});
+    }
+  }
+  return R;
+}
+function saveText(){
+  const KS=['a','b'],tidy=v=>String(v).replace(/[\t\r\n]+/g,' ');
+  const out=[[SAVEHEAD,...KS.map(name)],[SAVETOTAL,...KS.map(k=>compute(S.cars[k]).total.toFixed(4))]];
+  for(const r of saveRows()){
+    const v=(r.g?['a']:KS).map(k=>r.only&&r.only!==S.cars[k].type?undefined:r.r(S.cars[k]));
+    if(v.some(x=>x!==undefined))out.push([r.l,...v.map(x=>x===undefined?'-':x)]);
+  }
+  return out.map(x=>x.map(tidy).join('\t')).join('\n');
+}
+// returns {state, bad, saved} or {error}
+function readSave(text){
+  const rows=saveRows(),low=x=>x.toLowerCase(),labels=new Set([SAVEHEAD,SAVETOTAL,...rows.map(r=>r.l)].map(low)),cells=new Map();let heads=0;
+  const lines=text.split(/\r?\n/).map(x=>x.split(/\t| {2,}/).map(y=>y.trim()));
+  lines.forEach((c,n)=>{
+    const i=c.findIndex(x=>labels.has(low(x)));if(i<0)return;
+    let v=c.slice(i+1,i+3);
+    // some docs copy a table with one cell on each line
+    if(!v.some(x=>x))v=lines.slice(n+1).filter(x=>x.some(y=>y)).slice(0,2).map(x=>x.find(y=>y));
+    const cut=v.findIndex(x=>labels.has(low(x)));if(cut>=0)v=v.slice(0,cut);
+    if(low(c[i])===low(SAVEHEAD))heads++;
+    if(!cells.has(low(c[i])))cells.set(low(c[i]),v);
+  });
+  if(heads>1)return{error:'That has more than one save in it. Paste one at a time.'};
+  if(!['state','miles a year','type','fuel'].every(x=>cells.has(x)))return{error:'That does not look like a full save. Copy the whole list, from "Cost per mile" down.'};
+  const st=fresh(),bad=[];
+  for(const r of rows){
+    const got=cells.get(low(r.l));if(!got)continue;
+    (r.g?['a']:['a','b']).forEach((k,i)=>{
+      let v=got[i];const car=st.cars[k];
+      if(v===undefined||v===''||v==='-'||r.only&&r.only!==car.type)return;
+      if(r.avg&&/^av/i.test(v))v='average';
+      else if(r.n){const x=plain(v);if(x===null||x<0){bad.push(r.l);return}v=String(x)}
+      if(r.w(car,v.slice(0,60),st)===false)bad.push(r.l);
+    });
+  }
+  (cells.get(low(SAVEHEAD))||[]).forEach((v,i)=>{const c=st.cars[i?'b':'a'];if(v&&v!=='-'&&!/^(Electric|Gas) car( #\d)?$/.test(v))c.name=v.slice(0,24)});
+  return{state:st,bad:[...new Set(bad)],saved:cells.get(low(SAVETOTAL))||[]};
+}
+let beforeLoad=null;
+function say(t,ok=true){$('savemsg').textContent=t;$('savemsg').className='savemsg'+(ok?'':' no')}
+function loadSave(text){
+  if(!text.trim()){say('Paste your saved list in the box first.',false);return}
+  const got=readSave(text);
+  if(got.error){say(got.error,false);return}
+  beforeLoad=JSON.parse(JSON.stringify(S));
+  for(const k of ['editOpen','moreOpen','tool','tab','view','unit'])got.state[k]=S[k];
+  S=got.state;renderAll();
+  const now=['a','b'].map(k=>compute(S.cars[k]).total);
+  const same=now.every((v,i)=>{const x=plain(got.saved[i]??'');return x!==null&&Math.abs(x-v)<=.5*10**-((String(got.saved[i]).split('.')[1]||'').length)+1e-9});
+  let t=`Loaded: ${name('a')} at ${money(now[0])} and ${name('b')} at ${money(now[1])} a mile. `;
+  t+=same?'Both match your save.':'This is different from the total in your save, because a number was changed or the averages were updated.';
+  if(got.bad.length)t+=` Could not read: ${got.bad.join('; ')}.`;
+  say(t,!got.bad.length);$('pastetext').value='';$('undoload').hidden=false;
+}
+async function copySave(){
+  const box=$('savetext');let ok=false;
+  try{await navigator.clipboard.writeText(box.value);ok=true}catch(e){box.focus();box.select();try{ok=document.execCommand('copy')}catch(e){}}
+  if(ok)say('Copied. Paste it into a sheet or doc.');
+  else{box.focus();box.select();say('Your browser blocked the button. The list is selected, so copy it yourself.',false)}
+}
+$('copybtn').addEventListener('click',copySave);
+$('savetext').addEventListener('focus',()=>$('savetext').select());
+$('loadbtn').addEventListener('click',()=>loadSave($('pastetext').value));
+$('pastetext').addEventListener('paste',()=>setTimeout(()=>loadSave($('pastetext').value)));
+$('undoload').addEventListener('click',()=>{if(beforeLoad){S=beforeLoad;beforeLoad=null;renderAll();say('Back to what you had before.')}$('undoload').hidden=true});
+
 let lastWidth=0;
 addEventListener('resize',()=>{fit();const w=$('chart').clientWidth,h=chartHeight();if(w!==lastWidth||h!==lastHeight){lastWidth=w;lastHeight=h;update()}});
 function start(saved){
@@ -734,7 +812,8 @@ function start(saved){
     const f=fresh(),car=(k)=>({...f.cars[k],...s.cars[k]});
     S={...f,...s,add:s.add||{},cars:{a:car('a'),b:car('b')}};
     if(!STATES[S.state])S.state='us';if(!S.cars[S.tab])S.tab='a';
-    for(const c of Object.values(S.cars)){if(!c.quick)c.quick={};if(num(c.total)>=0&&num(c.total)!==null&&!quickOf(c))c.quick={v:c.total,f:'',base:''};delete c.total}
+    // a typed-in total from an earlier version is no longer used
+    for(const c of Object.values(S.cars)){delete c.quick;delete c.total}
   }
   renderAll();
   update(); // second pass: size the graph now that its legend and the panels below exist
