@@ -10,11 +10,13 @@ Responsive, static website prepared for GitHub and Vercel.
 
 ## Pages
 
-- `index.html`: Homepage featuring Iceland hero, latest video, travel topics, About Seth and newsletter.
+- `index.html`: Homepage featuring coast hero, latest video, travel topics, About Seth and newsletter.
 - `about.html`: Seth's story.
 - `videos.html`: YouTube feature and channel link.
 - `resources.html`: Travel-tip categories.
-- `contact.html`: YouTube/newsletter calls to action.
+- `contact.html`: Contact form.
+
+The newsletter form appears only on the homepage (`/#newsletter`) and the contact form only on `/contact`. Other pages link to them from the header and footer.
 
 ## Update the featured video
 
@@ -26,8 +28,8 @@ The GHL newsletter iframe uses form ID `gMBdgS7zAOevqR2bqvjG` and loads GoHighLe
 
 ## Imagery
 
-- Seth portrait is loaded from the current Frugal With Seth WordPress media library (external URL).
-- Iceland hero and supplemental imagery are hosted by Unsplash (external URLs), not copied from Seth's site. Replace with Seth's own Iceland photographs when available; CSS hero image is in `styles.css`.
+- Seth's own photos are in `assets/photos/` (cropped and compressed for the web), plus `assets/seth-japan.jpg`.
+- The homepage hero is `assets/photos/seth-coast.jpg`, set in `styles.css` (desktop and small-screen rules) and preloaded in `index.html`.
 - Both supplied logos are local in `/assets`.
 
 ## Launch checklist
