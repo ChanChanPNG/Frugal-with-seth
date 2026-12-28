@@ -108,3 +108,8 @@
 .subhero-split{display:grid;grid-template-columns:1fr 300px;gap:50px;align-items:center}
 .subhero-photo{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:center 20%;border-radius:22px;margin-block:-30px}
 @media(max-width:700px){.trip-photos{margin-top:64px}.trip-grid{grid-template-columns:1fr 1fr;gap:18px 12px}.trip-grid img{border-radius:14px}.subhero-split{grid-template-columns:1fr 116px;gap:18px}.subhero-photo{margin-block:0;border-radius:16px}}
+
+/* "What to do next" cards under each tool */
+.next-steps{padding:70px 0}.next-steps h2{margin:0 0 24px;font-size:clamp(1.8rem,3vw,2.4rem)}
+.next-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}.next-card .home-tool-copy{flex:1;width:100%}.next-card .card-link{margin-top:auto;padding-top:10px}
+@media(max-width:800px){.next-steps{padding:48px 0}.next-grid{grid-template-columns:1fr;gap:14px}.next-card .home-tool-copy{padding:18px 20px}}
