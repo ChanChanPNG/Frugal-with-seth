@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bilt Cash value checker</title>
+<meta name="claude:search" content="A calculator that lists every Bilt Cash redemption with a slider for what each usable one is worth to you, then shows what a dollar of Bilt Cash is worth, the order to spend it in, and the value per dollar spent at any monthly spend.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: card rail on the left, one card's fee line and item ledger on the right. */
+:root{
+  --paper:#f2f5f7;--surface:#ffffff;--ink:#132130;--muted:#566574;--line:#d6dee5;
+  --accent:#1d55c9;--accent-soft:#e6eefc;--perk:#c0620a;--face:#a9b6c2;
+  --good:#0d7541;--good-soft:#e2f4ea;--bad:#b3322a;--bad-soft:#fbe9e7;--warn:#835600;--warn-soft:#fcf0d3;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --body:Figtree,"Segoe UI",system-ui,-apple-system,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0e151d;--surface:#16202b;--ink:#e8eef4;--muted:#9dadbc;--line:#2a3846;
+  --accent:#5b8ef0;--accent-soft:#1b2b47;--perk:#d07a24;--face:#556575;
+  --good:#4cc98a;--good-soft:#12301f;--bad:#f28b82;--bad-soft:#3a1c1a;--warn:#e5b355;--warn-soft:#33270f;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --paper:#0e151d;--surface:#16202b;--ink:#e8eef4;--muted:#9dadbc;--line:#2a3846;
+  --accent:#5b8ef0;--accent-soft:#1b2b47;--perk:#d07a24;--face:#556575;
+  --good:#4cc98a;--good-soft:#12301f;--bad:#f28b82;--bad-soft:#3a1c1a;--warn:#e5b355;--warn-soft:#33270f;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 var(--body)}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 48px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.1}
+h1{font-size:clamp(26px,4.5vw,40px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:26px;font-weight:800}
+h3{font-size:18px;font-weight:600}
+.brand{font-weight:700;color:var(--accent);margin-bottom:4px}
+.sub{color:var(--muted);max-width:65ch;margin:8px 0 0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-weight:600}
+button:hover{border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,select{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
+.tabs{display:flex;gap:8px;margin:18px 0 14px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;border-radius:0;border-bottom:3px solid transparent;padding:8px 4px;margin-right:12px;color:var(--muted)}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:20px;align-items:start}
+.rail{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;display:flex;flex-direction:column;gap:2px}
+.rail .group{font-weight:700;color:var(--muted);font-size:13px;margin:12px 0 4px}
+.rail button{display:flex;justify-content:space-between;gap:8px;text-align:left;border-color:transparent;background:none;font-weight:500;padding:7px 10px}
+.rail button[aria-current="true"]{background:var(--surface);border-color:var(--accent);font-weight:700}
+.rail .fee{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rail .fee.pos{color:var(--good);font-weight:700}.rail .fee.neg{color:var(--bad);font-weight:700}
+#picker{display:none;width:100%;margin-bottom:12px;font-weight:600}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.feebox{display:flex;align-items:center;gap:8px;color:var(--muted);flex-wrap:wrap}
+.feebox input{width:92px;font-weight:700;color:var(--ink)}
+.note{background:var(--warn-soft);color:var(--ink);border-radius:8px;padding:8px 12px;margin:12px 0 0;font-size:14px}
+.verdict{margin:16px 0 12px;border-radius:10px;padding:12px 14px;background:var(--accent-soft)}
+.verdict b{display:block;font:800 24px/1.15 var(--display)}
+.verdict.good{background:var(--good-soft)}.verdict.good b{color:var(--good)}
+.verdict.bad{background:var(--bad-soft)}.verdict.bad b{color:var(--bad)}
+.meter{display:grid;grid-template-columns:96px minmax(0,1fr) 78px;gap:8px 10px;align-items:center;font-variant-numeric:tabular-nums}
+.track{position:relative;height:18px;display:flex;gap:2px;background:var(--paper);border-radius:4px}
+.track span{display:block;height:100%;border-radius:0 4px 4px 0;min-width:0}
+.track i{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink);transform:translateX(-1px)}
+.meter .amt{text-align:right;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;color:var(--muted);font-size:13px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--k)}
+.legend span.line::before{width:2px;height:13px;vertical-align:-2px}
+.sechead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;margin-bottom:6px}
+.sechead .actions{display:flex;gap:6px;flex-wrap:wrap}
+.sechead button{font-size:13px;padding:4px 10px}
+.hint{color:var(--muted);font-size:13px;margin:0 0 6px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 90px 250px;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.row.perk{grid-template-columns:minmax(0,1fr) 250px}
+.row .nm{font-weight:600}
+.row .how{color:var(--muted);font-size:13px}
+.face{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;font-size:17px}
+.face small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+.mine{display:flex;flex-direction:column;gap:5px}
+.money{display:flex;align-items:center;gap:6px}
+.money input{width:100%;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.money input::placeholder{font-weight:400;color:var(--muted);opacity:.75}
+.chips{display:flex;gap:4px;justify-content:flex-end}
+.money .or{color:var(--muted);white-space:nowrap;margin-left:4px}
+.chips button{font-size:12px;padding:2px 6px;font-weight:500}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px;margin-left:6px;background:var(--warn-soft);color:var(--warn);vertical-align:1px}
+.add{display:flex;gap:8px;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:12px}
+.add input[type="text"]{flex:1 1 180px}.add input[type="number"]{width:120px}
+.del{font-size:12px;padding:1px 8px;margin-left:6px;font-weight:500}
+a{color:var(--accent)}
+.src{font-size:13px;color:var(--muted);margin-top:10px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;min-width:680px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th button{border:0;background:none;padding:0;color:var(--muted);font-size:13px}
+th button[data-on="1"]{color:var(--ink);text-decoration:underline}
+td button{border:0;background:none;padding:0;text-align:left;color:var(--accent)}
+.pos{color:var(--good);font-weight:700}.neg{color:var(--bad);font-weight:700}
+footer{color:var(--muted);font-size:13px;margin-top:20px;max-width:80ch}
+textarea{width:100%;min-height:120px;margin-top:8px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+[hidden]{display:none!important}
+@media (max-width:820px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .rail{display:none}
+  #picker{display:block}
+}
+@media (max-width:560px){
+  .panel{padding:14px}
+  .row{grid-template-columns:minmax(0,1fr) auto}
+  .row .mine{grid-column:1/-1}
+  .row.perk{grid-template-columns:minmax(0,1fr)}
+  .meter{grid-template-columns:74px minmax(0,1fr) 64px;font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* single column: settings, verdict, then the ledger */
+.wrap{max-width:880px;padding-bottom:90px}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.set label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+.set input,.set select{width:100%;color:var(--ink);font-weight:700}
+.set .wide{grid-column:1/-1}
+input[type=range]{width:100%;padding:0;border:0;background:none;accent-color:var(--accent)}
+.row{grid-template-columns:minmax(0,1fr) 100px 280px}
+.rd{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted)}
+.rd b{color:var(--ink);font-size:15px}
+.how select,.how input{padding:2px 6px;font-size:13px;margin-right:4px}
+.how input{width:84px}
+.ctl{margin-top:4px}
+ol{margin:6px 0 0;padding-left:20px}
+ol li{padding:5px 0;font-variant-numeric:tabular-nums}
+ol li span{color:var(--muted);font-size:13px}
+.mini{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:24px;flex-wrap:wrap;background:var(--surface);border-top:1px solid var(--line);padding:11px 16px calc(11px + env(safe-area-inset-bottom));font-weight:700;font-variant-numeric:tabular-nums}
+@media (max-width:640px){.row{grid-template-columns:minmax(0,1fr) auto}.row .mine{grid-column:1/-1}}
+
+.spendlab{display:block;font-weight:600;color:var(--muted)}.spendlab b{color:var(--ink);font-size:22px}
+.per{font-size:13px;font-weight:600;color:var(--good);text-align:right}
+#spendRead .verdict{margin:10px 0}
+table.lv{min-width:0;font-size:14px}table.lv td,table.lv th{padding:6px 4px}
+html{overflow-anchor:none}
+.mini{display:block;padding:8px 16px calc(8px + env(safe-area-inset-bottom))}
+.dk{display:flex;justify-content:center;gap:0 14px;flex-wrap:wrap;font-size:14px}
+.mini input{display:block;max-width:520px;margin:6px auto}
+.fill{display:flex;gap:2px;height:8px;max-width:520px;margin:4px auto 0;background:var(--line);border-radius:4px;overflow:hidden}
+.fill i{display:block;background:var(--accent)}
+.wrap{padding-bottom:180px}
+#miniChart{max-width:520px;margin:2px auto 0}
+.gr{margin:0 0 10px}.gr figcaption{font-weight:600;font-size:14px}.gr svg{display:block;touch-action:pan-y;cursor:pointer}
+.gr text{fill:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}.gr text.at{fill:var(--ink);font-weight:700;font-size:13px}
+svg .grid{stroke:var(--line);stroke-width:1}svg .cap{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 3}
+svg .cross{stroke:var(--ink);stroke-width:1;opacity:.5}
+svg .ln{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}svg .dot{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+@media (min-width:980px){
+  .wrap{max-width:1180px;padding-bottom:48px}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+  .main{grid-column:1;grid-row:1;min-width:0}
+  .side{grid-column:2;grid-row:1;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;overscroll-behavior:contain}
+  .mini{display:none}
+}table.lv tr.on td{background:var(--accent-soft);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">FrugalWithSeth</div>
+  <h1>What's your Bilt Cash worth?</h1>
+  <p class="sub">Slide each redemption to what it's really worth <em>to you</em>, then slide your monthly spend to see what you get back per dollar. If you'd have paid cash anyway, that's close to 100%. If you'd never use it, 0. Terms checked December 28, 2026.</p>
+  <noscript><p class="note">This tool needs JavaScript.</p></noscript>
+  <div class="tabs" role="tablist">
+    <button id="tab-one" role="tab" aria-selected="true">Value it</button>
+    <button id="tab-all" role="tab" aria-selected="false">Ranked</button>
+  </div>
+  <div id="view-one">
+    <section class="panel">
+      <div class="set">
+        <label>Other Bilt Cash this year ($)<input id="extra" type="number" min="0" inputmode="decimal" placeholder="Card credit, bonuses"></label>
+        <label>Your card<select id="card"><option value="none">No Bilt card</option><option value="blue">Bilt Blue</option><option value="obsidian">Bilt Obsidian</option><option value="palladium">Bilt Palladium</option></select></label>
+        <label>Rewards setting<select id="mode"><option value="keep">Kept 4% Bilt Cash</option><option value="new">2027 benefits</option></select></label>
+        <label>Bilt status<select id="status"><option value="0">Blue</option><option value="1">Silver</option><option value="2">Gold</option><option value="3">Platinum</option></select></label>
+        <label class="wide"><span>What a Bilt point is worth to you: <b id="cppOut"></b></span><input id="cpp" type="range" min="0" max="3" step="0.05"></label>
+      </div>
+    </section>
+    <div class="cols">
+    <div class="side" id="side">
+    <section class="panel">
+      <label class="spendlab">Monthly card spend: <b id="spendOut"></b><input id="spend" type="range" min="0" max="10000" step="100"></label>
+      <div id="spendRead"></div>
+    </section>
+    <section class="panel">
+      <div id="verdict" class="verdict" aria-live="polite" style="margin-top:0"></div>
+      <div id="meter"></div>
+      <div id="order"></div>
+    </section>
+    </div>
+    <div class="main">
+    <div id="groups"></div>
+    <section class="panel">
+      <div class="sechead"><h3>Something new?</h3><div class="actions"><button id="reset">Reset everything</button></div></div>
+      <p class="hint">Bilt adds and removes redemptions often. Add one here with its yearly maximum.</p>
+      <form class="add" id="add">
+        <input type="text" id="add-n" placeholder="Name" aria-label="Name of the redemption" required>
+        <input type="number" id="add-v" placeholder="Yearly max $" aria-label="Yearly maximum in dollars" min="1" inputmode="decimal" required>
+        <button type="submit">Add redemption</button>
+      </form>
+    </section>
+    </div>
+    </div>
+  </div>
+  <div id="view-all" hidden>
+    <section class="panel">
+      <div class="sechead"><h3>All redemptions</h3><div class="actions"><button id="copy">Copy my results</button></div></div>
+      <p class="hint">Highest value per dollar first, for the card and status you picked.</p>
+      <div class="tablewrap"><table id="table"></table></div>
+      <div id="copyout"></div>
+    </section>
+  </div>
+  <footer>
+    <p><b>Not counted</b> marks a redemption that was announced but that I couldn't confirm you can use as of December 28, 2026. Hotel limits shown are the ones starting January 1, 2027. Each batch of Bilt Cash expires at the end of the month 12 months after you earn it. Early Rent Day access has no published price, so it isn't listed.</p>
+    <p>Spend math assumes a steady year, and that only everyday spend earns 4%. It leaves out the $50 of Bilt Cash per 25,000 points (add it under other Bilt Cash). Card points aren't counted.</p>
+    <p>The order fills your best value per dollar first, so with big fixed-price items it may not be the perfect combination. Not affiliated with or endorsed by Bilt. This is education, not financial advice. What you type is saved only in this browser.</p>
+    <p>Sources: <a href="https://www.bilt.com/terms/bilt-cash" target="_blank" rel="noopener">Bilt Cash terms</a>, <a href="https://support.biltrewards.com/hc/en-us/articles/40132420650509-Bilt-Cash" target="_blank" rel="noopener">Bilt help center</a>, <a href="https://onemileatatime.com/guides/bilt-cash/" target="_blank" rel="noopener">One Mile at a Time</a>.</p>
+  </footer>
+</div>
+<div class="mini" id="mini">
+  <div class="dk"><span id="miniA"></span><span id="miniB"></span></div>
+  <div id="miniChart"></div>
+  <input id="spend2" type="range" min="0" max="10000" step="100" aria-label="Monthly card spend">
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const money=n=>"$"+Math.round(n).toLocaleString("en-US");
+const hasCard=()=>S.card!=="none";
+const premium=()=>S.card==="obsidian"||S.card==="palladium";
+const st=()=>+S.status;
+// unit = most per use, max = uses a year, whole = must be spent in exact chunks
+const r=(g,id,n,how,unit,max,o={})=>Object.assign({g,id,n,how,unit,max},o);
+const ITEMS=[
+ r("Travel","hotel","Bilt Travel hotels",()=>"Up to "+money(hotelCap())+", twice a year, 2+ nights",()=>hotelCap(),2),
+ r("Travel","blade","BLADE airport flights","$350 a seat, up to 2 a year. No leftover refunds.",350,2,{whole:true}),
+ r("Travel","black","Blacklane chauffeur","Once a year, amount depends on status",()=>[50,50,100,150][st()],1),
+ r("Travel","lyft","Lyft","$10 a month",10,12),
+ r("Travel","lounge","Lounge guest passes","Palladium only. $35 a pass, up to 2 a month.",35,24,{whole:true,show:()=>S.card==="palladium"}),
+ r("Travel","park","Neighborhood parking","Announced at $5 a month. Bilt still says coming soon.",5,12,{type:"off"}),
+ r("Dining and groceries","dine","Partner restaurants","One visit a month, up to $25",25,12),
+ r("Dining and groceries","exp","Bilt dining experiences","Up to $50 a month",50,12),
+ r("Dining and groceries","grub","Grubhub or Seamless","$10 a month, delivery only, no alcohol",10,12),
+ r("Dining and groceries","gopuff","Gopuff delivery","$5 a month",5,12),
+ r("Dining and groceries","fam","Gopuff Fam membership","Announced at up to $100 a year. Missing from Bilt's help page now.",100,1,{type:"off"}),
+ r("Health and fun","fit","Group fitness class","One a month, up to $40",40,12),
+ r("Health and fun","equinox","Equinox spa and training","Members only, once each half of the year",()=>[75,100,150,150][st()],2),
+ r("Health and fun","comedy","Comedy experiences","Up to $50 a month",50,12),
+ r("Home and shopping","walg","Walgreens","$10 a month",10,12),
+ r("Home and shopping","design","Bilt Design Collection","$10 a month",10,12),
+ r("Home and shopping","thumb","Thumbtack handyman","Up to $50 each half of the year",50,2),
+ r("Home and shopping","lowes","Lowe's HomeCare+","Up to $99 toward a yearly plan",99,1),
+ r("Points and upgrades","rent","Points on rent or mortgage","$30 gets 1,000 points, up to 1 point per $1 of your payment",null,1,{type:"rent",show:()=>hasCard()&&S.mode==="keep"}),
+ r("Points and upgrades","accel","Point Accelerator","$200 for +1x on up to $5,000 of spend. Only counts spend you actually make.",200,5,{type:"accel",whole:true,def:0,show:premium}),
+ r("Points and upgrades","boost","Rent Day transfer bonus upgrade","Usually $75 to $135, based on the offer",null,12,{type:"boost",whole:true,def:0}),
+ r("Points and upgrades","hafh","Unlock Home Away From Home","$95 per booking. Gold and Platinum already have it.",95,12,{type:"hafh",whole:true,def:0,show:()=>st()<2})
+];
+function hotelCap(){return S.card==="palladium"&&S.mode==="new"?200:[50,50,100,100][st()]}
+const KEY="fws-bilt-cash-v1";
+const fresh=()=>({extra:"",spend:1000,card:"blue",mode:"keep",status:"0",cpp:1.65,pct:{},uses:{},rent:"",cost:75,pts:"",worth:0,custom:[]});
+let S=fresh();
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.pct)S=Object.assign(S,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const all=()=>ITEMS.concat(S.custom.map(c=>r("Added by you",c.id,c.n,"Added by you",c.v,1,{custom:true}))).filter(x=>!x.show||x.show());
+const uses=x=>S.uses[x.id]??x.def??x.max;
+const earns=()=>hasCard()&&S.mode==="keep";
+const earned=spend=>earns()?spend*12*0.04:0;
+const covered=(spend,i)=>earns()?Math.min(5000,Math.max(0,spend*12-i*5000)):5000;
+const num=v=>Math.max(0,parseFloat(v)||0);
+
+// size = dollars of Bilt Cash it can absorb a year, rate = value per $1, unit = chunk size
+function calc(x,spend=num(S.spend)){
+  if(x.type==="off")return{size:0,rate:0,unit:0};
+  const cpp=num(S.cpp)/100;
+  if(x.type==="rent"){const size=num(S.rent)*12*0.03;return{size,rate:cpp*1000/30,unit:0}}
+  if(x.type==="accel")return{size:200*uses(x),rate:covered(spend,0)*cpp/200,unit:200};
+  if(x.type==="boost"){const c=num(S.cost);return{size:c*uses(x),rate:c?num(S.pts)*cpp/c:0,unit:c}}
+  if(x.type==="hafh")return{size:95*uses(x),rate:num(S.worth)/95,unit:95};
+  const u=typeof x.unit==="function"?x.unit():x.unit;
+  return{size:u*uses(x),rate:(S.pct[x.id]||0)/100,unit:x.whole?u:0,face:u*x.max};
+}
+function chunks(x,spend){
+  if(x.type!=="accel")return[Object.assign({x},calc(x,spend))];
+  return Array.from({length:uses(x)},(_,i)=>({x,size:200,unit:200,rate:covered(spend,i)*num(S.cpp)/100/200}));
+}
+function fill(list,supply,skip){
+  let left=supply,value=0;
+  const out=list.map(c=>{
+    let u=skip.has(c.x.id)?0:Math.min(left,c.size);
+    if(c.unit)u=Math.floor(u/c.unit+1e-9)*c.unit;
+    left-=u;value+=u*c.rate;
+    return Object.assign({},c,{used:u});
+  });
+  return{list:out,value,left};
+}
+// best value per dollar first; also try leaving out each fixed-price item in case it wastes money
+function allocate(spend=num(S.spend)){
+  const bal=earned(spend)+num(S.extra);
+  const list=all().flatMap(x=>chunks(x,spend)).filter(c=>c.rate>0&&c.size>0).sort((a,b)=>b.rate-a.rate);
+  const ids=[...new Set(list.filter(c=>c.unit).map(c=>c.x.id))];
+  let best=null;
+  for(let m=0;m<1<<ids.length;m++){
+    const r=fill(list,bal,new Set(ids.filter((_,i)=>m>>i&1)));
+    if(!best||r.value>best.value+1e-9)best=r;
+  }
+  return Object.assign(best,{bal});
+}
+// value per $1 of Bilt Cash at every spend level, $50 apart
+function scan(){
+  const pts=[];
+  for(let s=0;s<=15000;s+=50){const a=allocate(s);pts.push({s,value:a.value,bal:a.bal,per:a.bal?a.value/a.bal:null})}
+  return pts;
+}
+function capSpend(pts){const max=Math.max(...pts.map(p=>p.value));return max?pts.find(p=>p.value>=max-0.5).s:null}
+const usd=v=>"$"+v.toFixed(2);
+let G=null;
+function chart(pts,cap,spend,w,small){
+  const h=small?46:180,L=small?6:38,R=small?6:12,T=small?6:14,B=small?6:34;
+  const need=Math.max(spend,(cap||0)*2),xmax=[3000,5000,10000].find(v=>v>=need)||10000;
+  const line=pts.filter(p=>p.per!==null&&p.s<=xmax);
+  const ymax=Math.max(1,Math.ceil(Math.max(...line.map(p=>p.per))*4)/4);
+  const X=s=>L+s/xmax*(w-L-R),Y=v=>T+(1-v/ymax)*(h-T-B);
+  const now=allocate(spend),per=now.bal?now.value/now.bal:null;
+  let out=`<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" role="img" aria-label="Value per $1 of Bilt Cash by monthly spend${per===null?"":`, ${usd(per)} at ${money(spend)} a month`}">`;
+  if(!small){
+    for(let i=0;i<=4;i++){const v=ymax*i/4;out+=`<line class="grid" x1="${L}" x2="${w-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${usd(v)}</text>`}
+    (xmax===3000?[0,1000,2000,3000]:[0,xmax/2,xmax]).forEach((v,i,a)=>out+=`<text x="${X(v)}" y="${h-18}" text-anchor="${i===0?"start":i===a.length-1?"end":"middle"}">${money(v)}</text>`);
+    out+=`<text x="${(L+w-R)/2}" y="${h-3}" text-anchor="middle">Monthly spend</text>`;
+  }
+  if(cap&&cap<=xmax)out+=`<line class="cap" x1="${X(cap)}" x2="${X(cap)}" y1="${T}" y2="${h-B}"/>`;
+  out+=`<polyline class="ln" points="${line.map(p=>X(p.s).toFixed(1)+","+Y(p.per).toFixed(1)).join(" ")}"/>`;
+  if(per!==null&&spend<=xmax){
+    out+=`<circle class="dot" cx="${X(spend)}" cy="${Y(per)}" r="${small?4:5}"/>`;
+    if(!small){const right=X(spend)<w-70;out+=`<text class="at" x="${X(spend)+(right?8:-8)}" y="${Math.max(T+10,Y(per)-8)}" text-anchor="${right?"start":"end"}">${usd(per)}</text>`}
+  }
+  if(!small){out+=`<line class="cross" y1="${T}" y2="${h-B}" hidden/>`;G={line,X,w,L,R,xmax}}
+  return out+"</svg>";
+}
+function renderSpend(a,pts){
+  const spend=num(S.spend),el=$("spendRead");
+  $("spendOut").textContent=money(spend);
+  if(!earns()){el.innerHTML=`<p class="hint">Spending doesn't earn 4% Bilt Cash on this setup. Pick a Bilt card and "Kept 4% Bilt Cash" to see it.</p>`;return}
+  const cap=capSpend(pts),valued=a.list.length>0;
+  let head,body;
+  if(!valued){head="Value some benefits below";body=`${money(spend)} a month earns ${money(earned(spend))} of Bilt Cash a year.`}
+  else{
+    head=a.bal?`${usd(a.value/a.bal)} of value per $1 of Bilt Cash`:"No Bilt Cash yet";
+    body=`${money(a.value)} a year of value from ${money(a.bal)} of Bilt Cash.`
+      +(cap===null?"":cap>=15000?" More spend still adds value past $15,000 a month.":spend>cap?` You're capped out: past ${money(cap)} a month, you have nothing left you value.`:` You cap out at ${money(cap)} a month.`);
+  }
+  const levels=[...new Set([500,1000,2000,3000,5000,8000,spend])].filter(s=>s>0).sort((x,y)=>x-y);
+  const graph=valued?`<figure class="gr"><figcaption>Value per $1 of Bilt Cash</figcaption>${chart(pts,cap,spend,Math.max(260,el.clientWidth||320),false)}<div class="hint" id="tip">Tap the line to jump to that spend. Dashed line: where you cap out.</div></figure>`:"";
+  const table=valued?`<div class="tablewrap"><table class="lv"><thead><tr><th>Spend/mo</th><th>Bilt Cash/yr</th><th>Value/yr</th><th>Per $1</th></tr></thead><tbody>${levels.map(s=>{const l=allocate(s);return`<tr${s===spend?' class="on"':""}><td>${money(s)}</td><td>${money(l.bal)}</td><td>${money(l.value)}</td><td>${l.bal?usd(l.value/l.bal):"—"}</td></tr>`}).join("")}</tbody></table></div>`:"";
+  el.innerHTML=`<div class="verdict" aria-live="polite"><b>${head}</b>${body}</div>${graph}${table}`;
+}
+// hover reads the curve, a tap moves the spend slider there
+function graphAt(e){
+  const svg=e.target.closest(".gr svg");if(!svg||!G)return null;
+  const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*G.w;
+  const s=Math.max(0,Math.min(Math.min(10000,G.xmax),Math.round((x-G.L)/(G.w-G.L-G.R)*G.xmax/100)*100));
+  return{s,svg,p:G.line.find(q=>q.s===s)};
+}
+document.addEventListener("pointermove",e=>{
+  const g=graphAt(e);if(!g||!g.p)return;
+  const c=g.svg.querySelector(".cross");c.removeAttribute("hidden");c.setAttribute("x1",G.X(g.s));c.setAttribute("x2",G.X(g.s));
+  $("tip").textContent=`${money(g.s)} a month: ${usd(g.p.per)} per $1 of Bilt Cash`;
+});
+document.addEventListener("click",e=>{
+  const g=graphAt(e);if(!g)return;
+  S.spend=g.s;$("spend").value=g.s;save();renderSummary();
+});
+addEventListener("resize",()=>renderSummary());
+const cents=v=>Math.round(v*100)+"¢";
+const opts=(x,lo)=>Array.from({length:x.max-lo+1},(_,i)=>i+lo).map(i=>`<option value="${i}"${i===uses(x)?" selected":""}>${i}</option>`).join("");
+const picker=(x,label,lo=0)=>x.max>1?`<label>${label} <select id="u-${x.id}" data-uses="${x.id}">${opts(x,lo)}</select></label>`:"";
+const field=(k,label,ph)=>`<label>${label} <input id="f-${k}" data-field="${k}" type="number" min="0" inputmode="decimal" value="${esc(S[k])}" placeholder="${ph}"></label> `;
+
+function rowHTML(x){
+  const u=typeof x.unit==="function"?x.unit():x.unit;
+  const how=typeof x.how==="function"?x.how():x.how;
+  const tag=x.type==="off"?`<span class="tag">Not counted</span>`:"";
+  const del=x.custom?`<button type="button" class="del" data-del="${x.id}">Remove</button>`:"";
+  let extra="",face="",mine="";
+  if(x.type==="off"){mine=`<div class="rd"><span>Left out of your total</span></div>`}
+  else if(x.type==="rent"){extra=field("rent","Monthly payment $","0");mine=`<div class="rd"><span>Set by your point value</span><b id="o-rent"></b></div>`}
+  else if(x.type==="accel"){extra=picker(x,"Times a year");mine=`<div class="rd"><span>Set by your point value</span><b id="o-accel"></b></div>`}
+  else if(x.type==="boost"){extra=field("cost","Price $","75")+field("pts","Extra points it gets you","0")+picker(x,"Times a year");mine=`<div class="rd"><span>Set by your point value</span><b id="o-boost"></b></div>`}
+  else if(x.type==="hafh"){extra=picker(x,"Bookings a year");mine=`<div class="rd"><span>Worth to you, per booking</span><b id="o-hafh"></b></div><input class="ctl" type="range" data-field="worth" min="0" max="300" step="5" value="${S.worth}" aria-label="What one unlock is worth to you in dollars">`}
+  else{
+    extra=picker(x,"Times a year you'd use it");
+    face=`<div class="face">${money(u*x.max)}<small>a year, max</small></div>`;
+    const p=S.pct[x.id]||0;
+    mine=`<div class="rd"><b id="p-${x.id}">${p}%</b><span id="o-${x.id}"></span></div>
+    <input class="ctl" type="range" id="s-${x.id}" data-id="${x.id}" min="0" max="100" step="5" value="${p}" aria-label="${esc(x.n)}: what $1 is worth to you, percent">
+    <div class="chips">${[0,25,50,75,100].map(q=>`<button type="button" data-q="${q}" data-id="${x.id}">${q}%</button>`).join("")}</div>`;
+  }
+  if(x.type!=="off")mine+=`<div class="per" id="y-${x.id}"></div>`;
+  return `<div class="row${face?"":" perk"}"><div><div class="nm">${esc(x.n)}${tag}${del}</div><div class="how">${esc(how)}</div><div class="how">${extra}</div></div>${face}<div class="mine">${mine}</div></div>`;
+}
+function renderRows(){
+  const list=all();
+  $("groups").innerHTML=[...new Set(list.map(x=>x.g))].map(g=>`<section class="panel"><div class="sechead"><h3>${g}</h3></div>${list.filter(x=>x.g===g).map(rowHTML).join("")}</section>`).join("");
+  renderSummary();
+}
+function renderSummary(){
+  const a=allocate();
+  $("cppOut").textContent=num(S.cpp).toFixed(2)+"¢";
+  const pts=scan();
+  renderSpend(a,pts);
+  $("verdict").hidden=earns();
+  all().forEach(x=>{
+    const c=calc(x),o=$("o-"+x.id),y=$("y-"+x.id);
+    if(y){
+      const months=c.size/0.48;
+      y.textContent=earns()?`${(c.rate*4).toFixed(2)}¢ per $1 spent`+(c.rate>0&&months?` · ${money(months)}/mo of spend fills it`:""):"";
+    }if(!o)return;
+    if(x.type==="hafh")o.textContent=money(S.worth)+" ("+cents(c.rate)+" per $1)";
+    else if(x.type)o.textContent=cents(c.rate)+" per $1";
+    else{$("p-"+x.id).textContent=(S.pct[x.id]||0)+"%";o.textContent=money(c.size*c.rate)+" a year to you"}
+  });
+  const rate=a.bal?a.value/a.bal:0,v=$("verdict");
+  let head,body;
+  if(!a.bal){head="No Bilt Cash yet";body="Move the spend slider or add other Bilt Cash above."}
+  else if(!a.list.length){head="What's it worth to you?";body="Slide the values below. Everything starts at 0."}
+  else{head=`$1 of Bilt Cash is worth ${cents(rate)} to you`;body=`Your ${money(a.bal)} of Bilt Cash a year gets you ${money(a.value)} of real value`+(a.left>=1?`, and ${money(a.left)} has nowhere to go.`:".")}
+  v.className="verdict";v.innerHTML=`<b>${head}</b>${body}`;
+  const scale=Math.max(a.bal,a.value,1),bar=(n,col)=>`<span style="width:${n/scale*100}%;background:var(${col})"></span>`;
+  $("meter").innerHTML=`<div class="meter"><div>Face value</div><div class="track">${bar(a.bal,"--face")}</div><div class="amt">${money(a.bal)}</div><div>Your value</div><div class="track">${bar(a.value,"--accent")}</div><div class="amt">${money(a.value)}</div></div>`;
+  const used=[];
+  a.list.filter(c=>c.used>0).forEach(c=>{const u=used.find(z=>z.x.id===c.x.id);if(u){u.value+=c.used*c.rate;u.used+=c.used}else used.push({x:c.x,used:c.used,value:c.used*c.rate})});
+  $("order").innerHTML=used.length?`<h3 style="margin-top:16px">Spend it in this order</h3><ol>${used.map(c=>`<li><b>${esc(c.x.n)}</b> <span>${money(c.used)} at ${cents(c.value/c.used)}</span></li>`).join("")}</ol>`:"";
+  const spend=num(S.spend),per=a.list.length&&a.bal?usd(a.value/a.bal):"?";
+  $("miniA").textContent=earns()?`${money(spend)}/mo · ${per} per $1 Bilt Cash`:`${per} per $1 of Bilt Cash`;
+  $("miniB").textContent=`${money(a.value)} a year`;
+  $("spend2").value=S.spend;$("spend2").hidden=!earns();
+  $("miniChart").innerHTML=earns()&&a.list.length?chart(pts,capSpend(pts),spend,Math.min(520,Math.max(280,innerWidth-32)),true):"";
+}
+function ranked(){return all().filter(x=>x.type!=="off").map(x=>Object.assign({x},calc(x))).sort((a,b)=>b.rate-a.rate||b.size-a.size)}
+function renderTable(){
+  $("table").innerHTML=`<thead><tr><th>Redemption</th><th>Your value per $1</th><th>Per $1 spent</th><th>Bilt Cash it can take a year</th><th>Worth to you if maxed</th></tr></thead><tbody>`+ranked().map(c=>`<tr><td>${esc(c.x.n)}</td><td>${cents(c.rate)}</td><td>${earns()?(c.rate*4).toFixed(2)+"¢":"—"}</td><td>${money(c.size)}</td><td>${money(c.size*c.rate)}</td></tr>`).join("")+"</tbody>";
+}
+function show(w){
+  $("view-one").hidden=w!=="one";$("view-all").hidden=w!=="all";
+  $("tab-one").setAttribute("aria-selected",w==="one");$("tab-all").setAttribute("aria-selected",w==="all");
+  $("copyout").innerHTML="";if(w==="all")renderTable();
+}
+function sync(){$("spend2").value=S.spend;["extra","card","mode","status","cpp","spend"].forEach(k=>$(k).value=S[k]);$("mode").disabled=S.card==="none"}
+document.addEventListener("input",e=>{
+  const t=e.target;
+  if(["extra","cpp","spend"].includes(t.id))S[t.id]=t.value;
+  else if(t.id==="spend2")S.spend=$("spend").value=t.value;
+  else if(["card","mode","status"].includes(t.id)){S[t.id]=t.value;sync();save();renderRows();return}
+  else if(t.dataset.uses)S.uses[t.dataset.uses]=+t.value;
+  else if(t.dataset.field)S[t.dataset.field]=t.value;
+  else if(t.dataset.id)S.pct[t.dataset.id]=+t.value;
+  else return;
+  save();hold(t,renderSummary);
+});
+function hold(el,draw){
+  const top=el.getBoundingClientRect().top;
+  draw();
+  const d=el.getBoundingClientRect().top-top;
+  if(d){let w=window;try{if(window.frameElement)w=window.parent}catch(e){}w.scrollBy({top:d,behavior:"instant"})}
+}
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.q!==undefined){S.pct[b.dataset.id]=+b.dataset.q;$("s-"+b.dataset.id).value=b.dataset.q;save();hold(b,renderSummary)}
+  else if(b.dataset.del){S.custom=S.custom.filter(c=>c.id!==b.dataset.del);delete S.pct[b.dataset.del];save();renderRows()}
+  else if(b.id==="reset"){S=fresh();sync();save();renderRows()}
+  else if(b.id==="tab-one")show("one");
+  else if(b.id==="tab-all")show("all");
+  else if(b.id==="copy"){
+    const text=ranked().filter(c=>c.rate>0).map(c=>`${c.x.n}: ${cents(c.rate)} per $1`).join("\n")||"Nothing valued yet.";
+    try{await navigator.clipboard.writeText(text);$("copyout").innerHTML=`<p class="hint">Copied.</p>`}
+    catch(err){$("copyout").innerHTML=`<textarea readonly aria-label="Your results"></textarea>`;const t=$("copyout").firstChild;t.value=text;t.select()}
+  }
+});
+$("add").addEventListener("submit",e=>{
+  e.preventDefault();const n=$("add-n").value.trim(),v=num($("add-v").value);if(!n||!v)return;
+  S.custom.push({id:"x"+Date.now(),n,v});e.target.reset();save();renderRows();
+});
+sync();renderRows();
+try{
+  const fr=window.frameElement,up=window.parent;
+  if(fr){
+    const m=$("mini"),side=$("side");
+    const place=()=>{
+      const r=fr.getBoundingClientRect(),cols=side.parentElement;
+      const y=Math.min(up.innerHeight-r.top,r.height)-m.offsetHeight;
+      m.style.visibility=r.top<up.innerHeight-200&&r.bottom>200?"visible":"hidden";
+      Object.assign(m.style,{position:"absolute",bottom:"auto",top:Math.max(0,y)+"px"});
+      if(matchMedia("(min-width:980px)").matches){
+        side.style.maxHeight=(up.innerHeight-24)+"px";
+        const move=12-r.top-cols.getBoundingClientRect().top;
+        side.style.transform=`translateY(${Math.max(0,Math.min(move,cols.offsetHeight-side.offsetHeight))}px)`;
+      }else side.style.maxHeight=side.style.transform="";
+    };
+    new ResizeObserver(place).observe(side);
+    up.addEventListener("scroll",place,{passive:true});up.addEventListener("resize",place);
+    addEventListener("resize",place);place();
+  }
+}catch(e){}
+</script>
+
+</body>
+</html>
