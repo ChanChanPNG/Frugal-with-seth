@@ -1,4 +1,4 @@
-const menu=document.querySelector('.menu-btn');const nav=document.querySelector('.nav');if(menu&&nav){menu.addEventListener('click',()=>{let open=nav.classList.toggle('nav-open');menu.setAttribute('aria-expanded',open?'true':'false')});nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>nav.classList.remove('nav-open')))}document.querySelectorAll('[data-year]').forEach(el=>el.textContent=new Date().getFullYear());
+const menu=document.querySelector('.menu-btn');const nav=document.querySelector('.nav');if(menu&&nav){menu.addEventListener('click',()=>{let open=nav.classList.toggle('nav-open');menu.setAttribute('aria-expanded',open?'true':'false')});nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('nav-open');menu.setAttribute('aria-expanded','false')}))}document.querySelectorAll('[data-year]').forEach(el=>el.textContent=new Date().getFullYear());
 
 // TikTok cards: load the player only when someone presses play
 document.querySelectorAll('[data-tiktok]').forEach(function (card) {

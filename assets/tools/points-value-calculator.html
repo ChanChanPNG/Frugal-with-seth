@@ -125,7 +125,7 @@ const row=r=>`<tr${r.off?' class="off"':''}><td><input type="checkbox" data-k="$
 
 return`<td class="c${!r.off&&Math.abs(p-best[k].max)<1e-9?' best':''}${p<1e-9?' z':''}" style="--h:${Math.min(1,p/8)}"><b>${p.toFixed(p%1?1:0)}%</b><small>${mu}x${r.ex?' + '+r.ex.toFixed(1)+'% BC':''}</small></td>`}).join('')+'</tr>';
 const g=t=>`<tr class="grp"><td colspan="${K.length+1}">${t}</td></tr>`;
-$('t').innerHTML='<tr><th></th><th colspan="'+(K.length-4)+'">General categories</th><th class="sep">Promo</th><th colspan="3" class="sep">Booked direct with the card’s own airline / hotel</th></tr><tr><th>Card</th>'+K.map(k=>`<th>${k[1]}</th>`).join('')+'</tr>'+g('Points &amp; miles cards')+pts.map(row).join('')+g('Cashback cards')+cb.map(row).join('')+'<tr class="win"><td>Best card</td>'+K.map(([k])=>`<td>${best[k].n}<br><b>${best[k].p.toFixed(1)}%</b></td>`).join('')+'</tr>'}
+$('t').innerHTML='<tr><th></th><th colspan="'+(K.length-4)+'">General categories</th><th class="sep">Promo</th><th colspan="3" class="sep">Booked direct with the card’s own airline / hotel</th></tr><tr><th>Card</th>'+K.map(k=>`<th>${k[1]}</th>`).join('')+'</tr>'+g('Points &amp; miles cards')+pts.map(row).join('')+g('Cashback cards')+cb.map(row).join('')+'<tr class="win"><td>Best card</td>'+K.map(([k])=>`<td>${best[k].n}<br><b>${best[k].p.toFixed(1)}%</b></td>`).join('')+'</tr>';save()}
 ['pool','cash','bc','bon','bcp','bcv','bac','bn','bs','h4c','h4b','usbT','brd','brb','aan'].forEach(i=>$(i).oninput=$(i).onchange=render);
 $('t').addEventListener('change',e=>{const k=e.target.dataset.k;if(k===undefined)return;e.target.checked?off.delete(k):off.add(k);render()});
 $('grp').addEventListener('click',e=>{const g=e.target.dataset.g;if(!g)return;const ks=GS[g],on=ks.every(k=>!off.has(k));ks.forEach(k=>on?off.add(k):off.delete(k));render()});
@@ -134,7 +134,15 @@ $('tba').onclick=()=>{const c=$('tbc').value,p=$('tbp').value,w2=+$('tbv').value
 $('tbl').addEventListener('click',e=>{const i=e.target.dataset.x;if(i===undefined)return;bonuses.splice(+i,1);render()});
 $('all').onclick=()=>{off.clear();render()};$('none').onclick=()=>{cards.forEach(c=>off.add(kk(c)));render()};
 $('reset').onclick=()=>{v={...D};Object.assign(CO,CO0);sel={a:'po',b:'st',c:'gs'};buildSl();render()};
-buildSl();render();
+const SK='points-value-v1',INP=['pool','cash','bc','bon','bcp','bcv','bac','bn','bs','h4c','h4b','usbT','brd','brb','aan'];let ready=false;
+function save(){if(!ready)return;const i={};INP.forEach(k=>i[k]=$(k).type==='checkbox'?$(k).checked:$(k).value);try{localStorage.setItem(SK,JSON.stringify({v,CO,sel,i,off:[...off],pOff:[...pOff],bonuses}))}catch(e){}}
+(function(){let s;try{s=JSON.parse(localStorage.getItem(SK))}catch(e){}if(!s||typeof s!=='object')return;
+const nums=(to,from,max)=>{for(const k in to){const n=from?.[k];if(typeof n==='number'&&n>=0&&n<=max)to[k]=n}};nums(v,s.v,4);nums(CO,s.CO,2);
+[['a',OPA],['b',OPA],['c',OPC]].forEach(([k,o])=>{if(o.some(x=>x[0]===s.sel?.[k]))sel[k]=s.sel[k]});
+INP.forEach(k=>{const x=s.i?.[k];if($(k).type==='checkbox'){if(typeof x==='boolean')$(k).checked=x}else if(typeof x==='string')$(k).value=x});
+const names=new Set(cards.map(kk));if(Array.isArray(s.off))s.off.forEach(k=>names.has(k)&&off.add(k));if(Array.isArray(s.pOff))s.pOff.forEach(k=>k in P&&pOff.add(k));
+if(Array.isArray(s.bonuses))s.bonuses.forEach(b=>{if(b&&C[b.c]&&b.p in C[b.c].t&&typeof b.v==='number')bonuses.push({c:b.c,p:b.p,v:b.v})})})();
+buildSl();render();ready=true;
 (function(){const b=$('advbtn'),a=$('adv'),K='pvc-adv-shown';function set(h,save){a.classList.toggle('hide',h);b.setAttribute('aria-expanded',!h);b.textContent=h?'Show extra settings ▾':'Hide extra settings ▴';if(save)try{localStorage.setItem(K,h?'0':'1')}catch(e){}}let h=true;try{h=localStorage.getItem(K)!=='1'}catch(e){}set(h,false);b.onclick=()=>set(!a.classList.contains('hide'),true)})();
 </script></body></html>
 
