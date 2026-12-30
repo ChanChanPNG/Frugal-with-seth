@@ -20,7 +20,7 @@ The newsletter form appears only on the homepage (`/#newsletter`) and the contac
 
 ## Update the featured video
 
-Replace `g3fOZIK8Qvo` in `index.html` and `videos.html` with the new YouTube video ID. The featured video is currently **manually curated**; it does not automatically update upon a new upload.
+Replace `C8rj8Rt1wAU` in `index.html` and `videos.html` with the new YouTube video ID. The featured video is currently **manually curated**; it does not automatically update upon a new upload.
 
 ## Forms
 

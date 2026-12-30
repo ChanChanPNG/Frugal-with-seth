@@ -74,6 +74,7 @@
 
 /* Homepage video cards */
 .video-cards .card-image{display:block;height:auto;aspect-ratio:16/9}
+@media(min-width:701px){.video-cards{grid-template-columns:repeat(2,1fr)}}
 
 .newsletter-copy .newsletter-fine{margin:28px 0 0;font-size:.92rem}
 
