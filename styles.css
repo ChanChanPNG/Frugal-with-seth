@@ -116,3 +116,7 @@
 .next-steps{padding:70px 0}.next-steps h2{margin:0 0 24px;font-size:clamp(1.8rem,3vw,2.4rem)}
 .next-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}.next-card .home-tool-copy{flex:1;width:100%}.next-card .card-link{margin-top:auto;padding-top:10px}
 @media(max-width:800px){.next-steps{padding:48px 0}.next-grid{grid-template-columns:1fr;gap:14px}.next-card .home-tool-copy{padding:18px 20px}}
+
+/* Tool pages: how it works and quick answers */
+.tool-faq{padding:80px 0}.faq-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:64px;align-items:start}.tool-faq h2{margin:0 0 18px;font-size:clamp(1.8rem,3vw,2.4rem)}.faq-about p,.faq-item p{margin:0;color:var(--muted)}.faq-item{padding:22px 0;border-top:1px solid #102b491f}.faq-item h3{margin:0 0 8px;font-size:1.2rem}
+@media(max-width:800px){.tool-faq{padding:52px 0}.faq-layout{grid-template-columns:1fr;gap:40px}}
