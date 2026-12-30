@@ -14,10 +14,11 @@ Static HTML/CSS/JS site on Vercel (www.frugalwithseth.com). No build step, no pa
 - `templates/article.html`: article starter. Steps are in README.md under "Articles".
 
 ## Adding a tool
-1. Build `assets/tools/<slug>.html` (support `data-theme="dark"`, which the page sets).
-2. Copy `tools-split-the-bill.html` to `tools-<slug>.html`. Change the title, descriptions, og tags, h1, intro, iframe, note and "What to do next" cards.
+1. Build `assets/tools/<slug>.html` (support `data-theme="dark"`, which the page sets, and add a canonical link to `/tools-<slug>`).
+2. Copy `tools-split-the-bill.html` to `tools-<slug>.html`. Change the title, descriptions, og tags, canonical link, JSON-LD block, h1, intro, iframe, note, "How it works" text, "Quick answers" and "What to do next" cards. The answers are repeated word for word in the page's `FAQPage` JSON-LD, so edit both.
+   - Answers quote numbers and check dates from the tool. When a tool's data changes, update its page too.
 3. Add a preview at `assets/tools/previews/<slug>.png` plus a `.webp` copy (1000x625).
-4. Add a card in the right section of `tools.html`, a link in `about.html`, and a line in `sitemap.xml`.
+4. Add a card in the right section of `tools.html` and an entry in its JSON-LD list (its description also states the tool count), a link in `about.html`, and a line in `sitemap.xml`.
 5. Update the tool count in `index.html`.
 
 ## Images

@@ -20,7 +20,7 @@ The newsletter form appears only on the homepage (`/#newsletter`) and the contac
 
 ## Update the featured video
 
-Replace `C8rj8Rt1wAU` in `index.html` and `videos.html` with the new YouTube video ID. The featured video is currently **manually curated**; it does not automatically update upon a new upload.
+Replace `C8rj8Rt1wAU` in `index.html` and `videos.html` with the new YouTube video ID. The featured video is currently **manually curated**; it does not automatically update upon a new upload. In `videos.html`, also update the `VideoObject` block in the head (name, description, thumbnail, upload date, length and embed link).
 
 ## Forms
 
@@ -53,7 +53,7 @@ Articles live at `/articles` (`articles/index.html`). Each article is its own pa
 To add an article:
 
 1. Copy `templates/article.html` to `articles/<slug>.html`, using a short lowercase slug with dashes, e.g. `articles/iceland-on-a-budget.html`.
-2. Replace the title (in `<title>`, the `og:title` tag and the `<h1>`), the description tags, the category, date and reading time, and the article body.
+2. Replace the title (in `<title>`, the `og:title` tag and the `<h1>`), the description tags, `article-slug` in the `og:url` and canonical tags, the category, date and reading time, and the article body.
 3. Put photos in `assets/articles/` and point the cover and any inline images at them. Delete the cover `<img>` if the article has none.
 4. In `articles/index.html`, copy the commented article card template to just above it (newest first), fill it in, and delete the "articles-empty" block once the first article is listed.
 
