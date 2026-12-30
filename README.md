@@ -55,8 +55,9 @@ To add an article:
 1. Copy `templates/article.html` to `articles/<slug>.html`, using a short lowercase slug with dashes, e.g. `articles/iceland-on-a-budget.html`.
 2. Replace the title (in `<title>`, the `og:title` tag and the `<h1>`), the description tags, `article-slug` in the `og:url` and canonical tags, the category, date and reading time, and the article body.
 3. Put photos in `assets/articles/` and point the cover and any inline images at them. Delete the cover `<img>` if the article has none.
-4. In `articles/index.html`, copy the commented article card template to just above it (newest first), fill it in, and delete the "articles-empty" block once the first article is listed.
+4. In `articles/index.html`, copy the commented article card template to just after the comment (newest first) and fill it in. Add the article to the `blogPost` list in the page's JSON-LD too.
+5. Add the article to `sitemap.xml`.
 
-The Articles links are hidden from the menu and footer until the first article is ready. When it is, put `<a class="" href="/articles">Articles</a>` back in the menu (after Tools) and `<a href="/articles">Articles</a>` back in the footer's Explore list on every page. The template still has both.
+`articles/gowild-pass-worth-it.html` is a finished example with a quick answer box, tables, a table of contents, FAQ and JSON-LD. The FAQ answers are repeated word for word in the JSON-LD, so edit both. The pages set `<base href="/">`, so links to a section need the full path, like `/articles/<slug>#faq`.
 
 `templates/` is listed in `.vercelignore`, so the template is never published.

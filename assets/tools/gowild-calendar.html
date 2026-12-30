@@ -72,7 +72,7 @@ a{color:inherit}
 <div class="card"><h2>What peak pricing costs</h2>
 <ul>
 <li><b>Normal day:</b> $0.01 fare plus taxes and fees, roughly $15 for a nonstop one-way.</li>
-<li><b>Peak day:</b> add $59 to $229 per person, per segment, non-refundable. The exact amount only shows at booking.</li>
+<li><b>Peak day:</b> you may pay an extra charge per person, per segment, non-refundable. It varies by flight, and the exact amount only shows at booking.</li>
 <li><b>Connecting through Denver</b> is two segments, so the peak charge can hit twice.</li>
 <li><b>Booking early</b> (where offered) costs extra too.</li>
 </ul></div>
@@ -152,7 +152,7 @@ function drawCal(){
   const show=(e,d)=>{
     tip.replaceChildren();
     const lines=[d.weekday+', '+NM[d.m].slice(0,3)+' '+d.day,d.odds+'% chance of a seat',
-      d.peak?'Peak day: +$59 to $229 per segment':'No peak charge',
+      d.peak?'Peak day: extra charge may apply':'No peak charge',
       'Base '+d.base+', month '+sign(d.load_adj)+', weekday '+sign(d.weekday_adj)+(d.peak?', peak '+d.peak_adj:'')];
     lines.forEach((t,i)=>tip.append(el(i?'div':'b',null,t)));
     tip.hidden=false;
